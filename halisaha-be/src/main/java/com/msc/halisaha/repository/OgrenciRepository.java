@@ -26,7 +26,8 @@ public interface OgrenciRepository extends JpaRepository<Ogrenci, Long> {
               AND (:grupId IS NULL OR g.id = :grupId)
               AND (:kisitli = FALSE OR g.id IN :izinliGruplar)
               AND (:durum IS NULL OR o.durum = :durum)
-              AND ((:tamamlanmis = FALSE AND :tamamlanmamis = FALSE) OR o.odemeAlinir = TRUE)
+              AND ((:odemesiz = TRUE AND o.odemeAlinir = FALSE)
+                   OR (:odemesiz = FALSE AND ((:tamamlanmis = FALSE AND :tamamlanmamis = FALSE AND :oncekiBorc = FALSE) OR o.odemeAlinir = TRUE)))
               AND (:tamamlanmis = FALSE OR EXISTS (
                      SELECT 1 FROM OgrenciOdeme p WHERE p.ogrenci = o AND p.yil = :yil AND p.ay = :ay AND p.tamam = TRUE))
               AND (:tamamlanmamis = FALSE OR NOT EXISTS (
@@ -36,6 +37,11 @@ public interface OgrenciRepository extends JpaRepository<Ogrenci, Long> {
                          SELECT 1 FROM OgrenciOdeme p WHERE p.ogrenci = o AND p.yil = :yil AND p.ay = :ay AND p.odenenTutar > 0))
                    OR (:tutarDurumu = 2 AND EXISTS (
                          SELECT 1 FROM OgrenciOdeme p WHERE p.ogrenci = o AND p.yil = :yil AND p.ay = :ay AND p.odenenTutar > 0)))
+              AND (:oncekiBorc = FALSE OR (
+                     (:guncelSira - (year(o.kayitTarih) * 12 + month(o.kayitTarih) - (CASE WHEN day(o.kayitTarih) < 15 THEN 1 ELSE 0 END)))
+                     > (SELECT COUNT(DISTINCT (p.yil * 12 + p.ay)) FROM OgrenciOdeme p WHERE p.ogrenci = o AND p.tamam = TRUE
+                          AND (p.yil * 12 + p.ay) >= (year(o.kayitTarih) * 12 + month(o.kayitTarih) - (CASE WHEN day(o.kayitTarih) < 15 THEN 1 ELSE 0 END))
+                          AND (p.yil * 12 + p.ay) < :guncelSira)))
               AND o.kayitTarih >= :kayitBas
               AND (:antrenmanGun IS NULL OR o.antrenmanGunSayisi = :antrenmanGun)
               AND (:transferBekleyen = FALSE OR EXISTS (
@@ -71,6 +77,7 @@ public interface OgrenciRepository extends JpaRepository<Ogrenci, Long> {
                       @Param("transferBekleyen") boolean transferBekleyen,
                       @Param("devamsizlik") int devamsizlik, @Param("devamsizlikBas") LocalDate devamsizlikBas,
                       @Param("yil") int yil, @Param("ay") int ay,
+                      @Param("oncekiBorc") boolean oncekiBorc, @Param("odemesiz") boolean odemesiz, @Param("guncelSira") int guncelSira,
                       @Param("arananGruplar") Collection<Long> arananGruplar,
                       @Param("kisitli") boolean kisitli, @Param("izinliGruplar") Collection<Long> izinliGruplar,
                       Pageable pageable);

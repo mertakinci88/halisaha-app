@@ -21,6 +21,10 @@ public interface OgrenciOdemeRepository extends JpaRepository<OgrenciOdeme, Long
     @Query("SELECT o FROM OgrenciOdeme o WHERE o.ogrenci.id IN :ogrenciIdleri AND o.yil = :yil AND o.ay = :ay")
     List<OgrenciOdeme> findDonem(@Param("ogrenciIdleri") Collection<Long> ogrenciIdleri, @Param("yil") int yil, @Param("ay") int ay);
 
+    /** Öğrencilerin "tamamı ödendi" işaretli ödeme dönemleri (borç hesabı için): {ogrenciId, yil, ay}. */
+    @Query("SELECT DISTINCT o.ogrenci.id, o.yil, o.ay FROM OgrenciOdeme o WHERE o.ogrenci.id IN :ogrenciIdleri AND o.tamam = TRUE")
+    List<Object[]> tamamDonemler(@Param("ogrenciIdleri") Collection<Long> ogrenciIdleri);
+
     /** Kayıtlı ödemelerin yılları (yıl seçicisi için). */
     @Query("SELECT DISTINCT o.yil FROM OgrenciOdeme o WHERE o.ogrenci.id = :ogrenciId ORDER BY o.yil")
     List<Integer> yillar(@Param("ogrenciId") Long ogrenciId);

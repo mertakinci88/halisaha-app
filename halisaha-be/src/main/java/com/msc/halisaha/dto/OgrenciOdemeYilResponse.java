@@ -9,6 +9,9 @@ public record OgrenciOdemeYilResponse(
         int yil,
         /** Sunucunun bugünü (durum hesabı bu tarihe göre yapılır). */
         LocalDate bugun,
+        /** İçinde bulunulan aidat döneminin adı (başladığı yıl ve ay); yeni ödeme girerken varsayılan ay. */
+        int guncelYil,
+        int guncelAy,
         List<OgrenciOdemeAyResponse> aylar,
         BigDecimal toplamOdenen,
         /** Kayıtlı yıllar (yıl seçicisi için); seçili yıl ve bu yıl dahil. */

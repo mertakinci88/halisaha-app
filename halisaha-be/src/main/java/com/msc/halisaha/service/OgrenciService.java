@@ -10,6 +10,7 @@ import com.msc.halisaha.dto.OgrenciResponse;
 import com.msc.halisaha.dto.PageResponse;
 import com.msc.halisaha.entity.Grup;
 import com.msc.halisaha.entity.EnvanterDurumFiltre;
+import com.msc.halisaha.entity.OdemeDonemi;
 import com.msc.halisaha.entity.OgrenciKayitFiltre;
 import com.msc.halisaha.entity.OgrenciOdemeFiltre;
 import com.msc.halisaha.entity.OgrenciOdemeDurumu;
@@ -29,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.Collection;
 import java.util.List;
 import java.util.HashMap;
@@ -87,23 +89,25 @@ public class OgrenciService {
         }
         List<Long> izinliListe = izinli == null || izinli.isEmpty() ? List.of(-1L) : List.copyOf(izinli);
         OgrenciOdemeFiltre odeme = filtre.odeme();
-        // Gecikmiş: ödeme günü (15'i) geçmeden kimse gecikmiş sayılmaz
-        if (odeme == OgrenciOdemeFiltre.GECIKMIS && bugun.getDayOfMonth() <= OgrenciOdemeDurumu.ODEME_GUNU) {
-            return new PageResponse<>(List.of(), sayfa, boyut, 0, 0);
-        }
+        // Ödeme dönemi takvim ayına göre değil, 15'inden ertesi ayın 15'ine işler; "içinde bulunulan dönem" bugünün düştüğü dönemdir
+        YearMonth guncelDonem = OdemeDonemi.icinde(bugun);
+        boolean oncekiBorc = odeme == OgrenciOdemeFiltre.ONCEKI_BORCLU;
         // Durum seçilmeden yalnızca tür seçilirse o türden kalemi olanlar (SAHIP) gelir
         String envanterFiltre = filtre.envanter() != null ? filtre.envanter().name() : filtre.envanterTur() != null ? "SAHIP" : "";
         int devamsizlik = filtre.devamsizlik() != null && filtre.devamsizlik() > 0 ? filtre.devamsizlik() : 0;
         boolean tamamlanmis = odeme == OgrenciOdemeFiltre.ODENDI;
-        boolean tamamlanmamis = odeme != null && !tamamlanmis;
+        boolean odemesiz = odeme == OgrenciOdemeFiltre.ODEMESIZ;
+        boolean tamamlanmamis = odeme != null && !tamamlanmis && !oncekiBorc && !odemesiz;
         int tutarDurumu = odeme == OgrenciOdemeFiltre.HIC ? 1 : odeme == OgrenciOdemeFiltre.KISMI ? 2 : 0;
         Page<Ogrenci> sonuc = ogrenciRepository.ara(isletmeId, grupId, q, filtre.durum(), tamamlanmis, tamamlanmamis, tutarDurumu, envanterFiltre, filtre.envanterTur(),
                 kayitBaslangic(filtre.kayit(), bugun), filtre.antrenmanGun(), filtre.transferBekleyen(),
                 devamsizlik, bugun.minusDays(DEVAMSIZLIK_GUN),
-                bugun.getYear(), bugun.getMonthValue(), arananGruplar, izinli != null, izinliListe, pageRequest);
+                guncelDonem.getYear(), guncelDonem.getMonthValue(), oncekiBorc, odemesiz, OdemeDonemi.sira(guncelDonem), arananGruplar, izinli != null, izinliListe, pageRequest);
         Map<Long, OgrenciOdemeDurumu> durumlar = buAyDurumlari(sonuc.getContent());
         Set<Long> kayitlilar = odemeKaydiOlanlar(sonuc.getContent());
-        return PageResponse.from(sonuc, o -> OgrenciResponse.from(o, durumlar.get(o.getId()), kayitlilar.contains(o.getId())));
+        Map<Long, List<OgrenciResponse.DonemAyi>> borclar = oncekiBorclar(sonuc.getContent());
+        return PageResponse.from(sonuc, o -> OgrenciResponse.from(o, durumlar.get(o.getId()), kayitlilar.contains(o.getId()),
+                borclar.getOrDefault(o.getId(), List.of())));
     }
 
     public OgrenciResponse getById(Long id) {
@@ -156,7 +160,8 @@ public class OgrenciService {
 
     private OgrenciResponse yanit(Ogrenci ogrenci) {
         return OgrenciResponse.from(ogrenci, buAyDurumlari(List.of(ogrenci)).get(ogrenci.getId()),
-                odemeKaydiOlanlar(List.of(ogrenci)).contains(ogrenci.getId()));
+                odemeKaydiOlanlar(List.of(ogrenci)).contains(ogrenci.getId()),
+                oncekiBorclar(List.of(ogrenci)).getOrDefault(ogrenci.getId(), List.of()));
     }
 
     private Set<Long> odemeKaydiOlanlar(Collection<Ogrenci> ogrenciler) {
@@ -165,15 +170,47 @@ public class OgrenciService {
         return idler.isEmpty() ? Set.of() : new java.util.HashSet<>(ogrenciOdemeRepository.kayitliOgrenciler(idler));
     }
 
-    /** İçinde bulunulan ayın durumu: tamamı ödendi işaretli ödeme varsa ODENDI; ödeme var ama tamam değilse KISMI_*; yoksa ayın 15'ine kadar ODEME_BEKLIYOR, sonrasında ODENMEDI. */
+    /**
+     * Bitmiş önceki dönemlerden tamamlanmamış olanlar: öğrencinin kayıt döneminden, içinde bulunulan dönemden hemen öncesine kadar
+     * "tamamı ödendi" işaretli ödemesi olmayan her dönem borçtur. Ödeme almayan (ödemesiz) öğrencilerde borç oluşmaz.
+     */
+    private Map<Long, List<OgrenciResponse.DonemAyi>> oncekiBorclar(Collection<Ogrenci> ogrenciler) {
+        List<Long> idler = ogrenciler.stream().filter(Ogrenci::isOdemeAlinir).map(Ogrenci::getId).filter(java.util.Objects::nonNull).toList();
+        if (idler.isEmpty()) {
+            return Map.of();
+        }
+        YearMonth guncel = OdemeDonemi.icinde(AppZaman.bugun());
+        Map<Long, Set<Integer>> odenenler = new HashMap<>();
+        for (Object[] satir : ogrenciOdemeRepository.tamamDonemler(idler)) {
+            odenenler.computeIfAbsent((Long) satir[0], k -> new java.util.HashSet<>()).add(OdemeDonemi.sira((Integer) satir[1], (Integer) satir[2]));
+        }
+        Map<Long, List<OgrenciResponse.DonemAyi>> sonuc = new HashMap<>();
+        for (Ogrenci o : ogrenciler) {
+            if (!o.isOdemeAlinir() || o.getId() == null) {
+                continue;
+            }
+            Set<Integer> odenen = odenenler.getOrDefault(o.getId(), Set.of());
+            List<OgrenciResponse.DonemAyi> borc = new java.util.ArrayList<>();
+            for (YearMonth d = OdemeDonemi.icinde(o.getKayitTarih()); d.isBefore(guncel); d = d.plusMonths(1)) {
+                if (!odenen.contains(OdemeDonemi.sira(d))) {
+                    borc.add(new OgrenciResponse.DonemAyi(d.getYear(), d.getMonthValue()));
+                }
+            }
+            sonuc.put(o.getId(), borc);
+        }
+        return sonuc;
+    }
+
+    /** İçinde bulunulan aidat döneminin durumu: tamamı ödendi işaretli ödeme varsa ODENDI; ödeme var ama tamam değilse KISMI_*; yoksa dönem bitene kadar ODEME_BEKLIYOR, sonrasında ODENMEDI. */
     private Map<Long, OgrenciOdemeDurumu> buAyDurumlari(Collection<Ogrenci> ogrenciler) {
         if (ogrenciler.isEmpty()) {
             return Map.of();
         }
         LocalDate bugun = AppZaman.bugun();
+        YearMonth donem = OdemeDonemi.icinde(bugun);
         Set<Long> tamamlar = new java.util.HashSet<>();
         Set<Long> kismiler = new java.util.HashSet<>();
-        for (var k : ogrenciOdemeRepository.findDonem(ogrenciler.stream().map(Ogrenci::getId).toList(), bugun.getYear(), bugun.getMonthValue())) {
+        for (var k : ogrenciOdemeRepository.findDonem(ogrenciler.stream().map(Ogrenci::getId).toList(), donem.getYear(), donem.getMonthValue())) {
             if (k.isTamam()) {
                 tamamlar.add(k.getOgrenci().getId());
             } else if (k.getOdenenTutar().signum() > 0) {
@@ -183,7 +220,7 @@ public class OgrenciService {
         Map<Long, OgrenciOdemeDurumu> sonuc = new HashMap<>();
         for (Ogrenci o : ogrenciler) {
             sonuc.put(o.getId(), OgrenciOdemeDurumu.hesapla(tamamlar.contains(o.getId()), kismiler.contains(o.getId()),
-                    bugun.getYear(), bugun.getMonthValue(), bugun));
+                    donem.getYear(), donem.getMonthValue(), bugun));
         }
         return sonuc;
     }

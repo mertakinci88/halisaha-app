@@ -8,6 +8,7 @@ import com.msc.halisaha.dto.OgrenciOdemeAyResponse;
 import com.msc.halisaha.dto.OgrenciOdemeRequest;
 import com.msc.halisaha.dto.OgrenciOdemeResponse;
 import com.msc.halisaha.dto.OgrenciOdemeYilResponse;
+import com.msc.halisaha.entity.OdemeDonemi;
 import com.msc.halisaha.entity.OgrenciOdemeDurumu;
 import com.msc.halisaha.entity.Hesap;
 import com.msc.halisaha.entity.OdemeYontemi;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -171,7 +173,8 @@ public class OgrenciOdemeService {
         yillar.add(AppZaman.bugun().getYear());
         yillar.add(yil);
         Ogrenci ogrenci = ogrenciRepository.getReferenceById(ogrenciId);
-        return new OgrenciOdemeYilResponse(yil, bugun, aylar, toplam, List.copyOf(yillar), ogrenci.isOdemeAlinir(),
+        YearMonth guncel = OdemeDonemi.icinde(bugun);
+        return new OgrenciOdemeYilResponse(yil, bugun, guncel.getYear(), guncel.getMonthValue(), aylar, toplam, List.copyOf(yillar), ogrenci.isOdemeAlinir(),
                 odemeRepository.existsByOgrenciId(ogrenciId));
     }
 

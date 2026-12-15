@@ -1,6 +1,7 @@
 package com.msc.halisaha.service;
 
 import com.msc.halisaha.common.AppZaman;
+import com.msc.halisaha.entity.OdemeDonemi;
 import com.msc.halisaha.common.exception.ApiException;
 import com.msc.halisaha.common.security.IsletmeContext;
 import com.msc.halisaha.dto.OgrenciAylikRaporu;
@@ -36,7 +37,8 @@ public class OgrenciRaporService {
     private final IsletmeContext isletmeContext;
 
     public OgrenciRaporu getir(Integer yil, Integer ay) {
-        YearMonth bugun = YearMonth.from(AppZaman.bugun());
+        // Varsayılan: içinde bulunulan aidat dönemi (15'i – ertesi ayın 15'i), dönem başladığı ayın adıyla anılır
+        YearMonth bugun = OdemeDonemi.icinde(AppZaman.bugun());
         YearMonth donem;
         try {
             donem = (yil != null && ay != null) ? YearMonth.of(yil, ay) : bugun;
@@ -51,9 +53,9 @@ public class OgrenciRaporService {
                 .addValue("ay", donem.getMonthValue())
                 .addValue("oncekiYil", onceki.getYear())
                 .addValue("oncekiAy", onceki.getMonthValue())
-                .addValue("ayBasi", donem.atDay(1).atStartOfDay())
-                .addValue("aySonu", donem.plusMonths(1).atDay(1).atStartOfDay())
-                .addValue("oncekiAyBasi", onceki.atDay(1).atStartOfDay());
+                .addValue("ayBasi", OdemeDonemi.baslangic(donem).atStartOfDay())
+                .addValue("aySonu", OdemeDonemi.baslangic(donem.plusMonths(1)).atStartOfDay())
+                .addValue("oncekiAyBasi", OdemeDonemi.baslangic(onceki).atStartOfDay());
 
         // Ödemesiz (ödeme alınmayan) öğrenciler tahsilat hesabının dışındadır; ayrıca sayılır
         long aktif = sayi("SELECT COUNT(*) FROM ogrenci WHERE isletme_id = :isletmeId AND durum = 'AKTIF' AND odeme_alinir", params);
@@ -205,7 +207,7 @@ public class OgrenciRaporService {
         int ayAdedi = 0;
 
         for (YearMonth ay = ilkAy; !ay.isAfter(sonAy); ay = ay.plusMonths(1)) {
-            LocalDateTime aySonu = ay.plusMonths(1).atDay(1).atStartOfDay();
+            LocalDateTime aySonu = OdemeDonemi.baslangic(ay.plusMonths(1)).atStartOfDay();
             Set<Long> odeyen = odeyenler.getOrDefault(ay, Set.of());
             Set<Long> odemeAlan = odemeAlanlar.getOrDefault(ay, Set.of());
             long kismiSayisi = 0;

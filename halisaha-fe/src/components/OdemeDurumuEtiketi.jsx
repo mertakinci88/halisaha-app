@@ -22,6 +22,7 @@ const CERCEVE = {
 };
 
 export default function OdemeDurumuEtiketi({ durum, belirgin = false }) {
-  if (!durum) return <span className="text-ink/55">—</span>;
+  // Dönemi henüz başlamamış ay için etiket gösterilmez
+  if (!durum || durum === 'DONEM_BASLAMADI') return <span className="text-ink/55">—</span>;
   return <Tag className={`${RENK[durum] || ''} ${belirgin ? CERCEVE[durum] || '' : ''}`}>{ODEME_DURUMU_LABEL[durum] || '—'}</Tag>;
 }
