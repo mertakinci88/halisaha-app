@@ -214,7 +214,7 @@ export default function DashboardPage() {
                   </tbody>
                 </Table>
                 <Button variant="gri" className="self-start" onClick={() => navigate('/ogrenciler?odeme=bekleyen')}>
-                  <span>Ödeme bekleyen tüm öğrenciler</span>
+                  <span>Ödeme bekleyen tüm öğrencilere git</span>
                   <ArrowRight size={16} strokeWidth={1.5} />
                 </Button>
               </Card>
@@ -249,6 +249,10 @@ export default function DashboardPage() {
                     {envanterUyarilari.length > 5 ? (
                       <div className="text-[13.5px] text-ink/55">+{envanterUyarilari.length - 5} envanter daha</div>
                     ) : null}
+                    <Button variant="gri" className="self-start" onClick={() => navigate('/envanter')}>
+                      <span>Envantere git</span>
+                      <ArrowRight size={16} strokeWidth={1.5} />
+                    </Button>
                   </div>
 
                   <div className="flex flex-col gap-2 border border-divider bg-surface/40 p-3.5">
@@ -281,12 +285,14 @@ export default function DashboardPage() {
                     {veri.teslimBekleyen.ogrenciler.length > 5 ? (
                       <div className="text-[13.5px] text-ink/55">+{veri.teslimBekleyen.ogrenciler.length - 5} öğrenci daha</div>
                     ) : null}
+                    {ogrenciYetkisi ? (
+                      <Button variant="gri" className="self-start" onClick={() => navigate('/ogrenciler?envanter=teslim')}>
+                        <span>Teslim bekleyen öğrencilere git</span>
+                        <ArrowRight size={16} strokeWidth={1.5} />
+                      </Button>
+                    ) : null}
                   </div>
 
-                  <Button variant="gri" className="self-start" onClick={() => navigate('/envanter')}>
-                    <span>Envantere git</span>
-                    <ArrowRight size={16} strokeWidth={1.5} />
-                  </Button>
                 </Card>
               ) : null}
 
