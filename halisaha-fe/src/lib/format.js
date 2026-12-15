@@ -91,6 +91,22 @@ export const sureSaat = (baslangic, bitis) => Math.max(0, (new Date(bitis) - new
 /** 1 -> "1", 1.5 -> "1,5" */
 export const saatYazi = (n) => Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
 
+/**
+ * Öğrenci aidat dönemi takvim ayına göre değil, ayın 15'inden ertesi ayın 15'ine (ertesi ayın 15'i yeni dönemin ilk günü) işler;
+ * dönem başladığı ayın adıyla anılır (Aralık = 15 Aralık – 15 Ocak). Sunucudaki kuralın (OdemeDonemi) aynısı.
+ */
+export const guncelOdemeAyi = (gun = new Date()) => {
+  const ay = gun.getMonth() + 1;
+  if (gun.getDate() >= 15) return { yil: gun.getFullYear(), ay };
+  return ay === 1 ? { yil: gun.getFullYear() - 1, ay: 12 } : { yil: gun.getFullYear(), ay: ay - 1 };
+};
+
+/** "15 Aralık – 15 Ocak" (ödeme dönemi aralığı; ay: 1-12) */
+export const odemeAraligi = (ay) => `15 ${AYLAR[ay - 1]} – 15 ${AYLAR[ay % 12]}`;
+
+/** Borç etiketi için ay adı; geçen yıla aitse yıl da yazılır: "Aralık" / "Aralık 2025" */
+export const odemeAyAdi = (yil, ay) => (yil === guncelOdemeAyi().yil ? AYLAR[ay - 1] : AYLAR[ay - 1] + ' ' + yil);
+
 export const ODEME_DURUMU_LABEL = {
   ODENDI: 'Ödendi',
   ODENMEDI: 'Ödenmedi',

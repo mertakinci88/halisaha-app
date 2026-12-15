@@ -12,7 +12,7 @@ import { Hata, Yukleniyor } from '@/components/ui/durum';
 import { hesapService, ogrenciOdemeService } from '@/services';
 import { apiHata } from '@/lib/api';
 import { useHata, useToast } from '@/context/ToastContext';
-import { AYLAR, kisaTarih, ODEME_YONTEMI_LABEL, toIsoDate, tl } from '@/lib/format';
+import { AYLAR, guncelOdemeAyi, kisaTarih, ODEME_YONTEMI_LABEL, odemeAraligi, toIsoDate, tl } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const SATIR_RENK = {
@@ -22,6 +22,7 @@ const SATIR_RENK = {
   ODEME_BEKLIYOR: 'bg-yellow-100',
   ODENMEDI: 'bg-hata-100',
   ODEMESIZ: 'bg-neutral-100',
+  DONEM_BASLAMADI: 'bg-neutral-100',
 };
 
 const KISA_DURUM = {
@@ -31,6 +32,7 @@ const KISA_DURUM = {
   ODEME_BEKLIYOR: 'Bekliyor',
   ODENMEDI: 'Ödenmedi',
   ODEMESIZ: '—',
+  DONEM_BASLAMADI: '—',
 };
 
 const GECIKMIS = ['KISMI_GECIKMIS', 'ODENMEDI'];
@@ -42,6 +44,7 @@ const KART_CERCEVE = {
   ODEME_BEKLIYOR: 'border-yellow-600',
   ODENMEDI: 'border-hata-600',
   ODEMESIZ: 'border-neutral-400',
+  DONEM_BASLAMADI: 'border-neutral-300',
 };
 
 const BOS_FORM = { id: null, tutar: '', sekil: '', hesapId: '', tarih: '', not: '', tamam: true };
@@ -68,7 +71,7 @@ const formOf = (o) => ({
 export default function OgrenciOdemeKarti({ ogrenciId }) {
   const toast = useToast();
   const [hata, setHata] = useHata();
-  const [yil, setYil] = useState(new Date().getFullYear());
+  const [yil, setYil] = useState(guncelOdemeAyi().yil);
 
   const [veri, setVeri] = useState(null);
   const [hesaplar, setHesaplar] = useState([]);
@@ -84,20 +87,24 @@ export default function OgrenciOdemeKarti({ ogrenciId }) {
   const formRef = useRef(null);
   const panelRef = useRef(null);
 
-  const yukle = () => {
+  // varsayilanSec: yıl/öğrenci değişince içinde bulunulan ödeme ayı (ayın 15'inden önce bir önceki ay) seçili gelir
+  const yukle = (varsayilanSec = false) => {
     setYukleniyor(true);
     setHata('');
     ogrenciOdemeService
       .getir(ogrenciId, yil)
-      .then(setVeri)
+      .then((v) => {
+        setVeri(v);
+        if (varsayilanSec) setSeciliAy(v.yil === v.guncelYil ? v.guncelAy : null);
+      })
       .catch((e) => setHata(apiHata(e), { sessiz: true }))
       .finally(() => setYukleniyor(false));
   };
 
   useEffect(() => {
     setAcikAy(null);
-    setSeciliAy(yil === new Date().getFullYear() ? new Date().getMonth() + 1 : null);
-    yukle();
+    setSeciliAy(null);
+    yukle(true);
   }, [ogrenciId, yil]);
 
   useEffect(() => {
@@ -204,7 +211,7 @@ export default function OgrenciOdemeKarti({ ogrenciId }) {
 
   const odenenAy = veri ? veri.aylar.filter((a) => durumOf(a) === 'ODENDI').length : 0;
   const gecikmisAy = veri ? veri.aylar.filter((a) => GECIKMIS.includes(durumOf(a))).length : 0;
-  const buAyMi = (a) => veri != null && a.yil === Number(veri.bugun.slice(0, 4)) && a.ay === Number(veri.bugun.slice(5, 7));
+  const guncelMi = (a) => veri != null && a.yil === veri.guncelYil && a.ay === veri.guncelAy;
 
   const formKutusu = (a) => (
     <div ref={formRef} className="mx-2 mb-3 mt-1 grid gap-3 border border-divider bg-bg p-3">
@@ -384,6 +391,10 @@ export default function OgrenciOdemeKarti({ ogrenciId }) {
             </div>
           </div>
 
+          <p className="m-0 text-[13px] text-ink/60">
+            Her ayın ödemesi o ayın 15'inden ertesi ayın 15'ine kadar alınır (ör. {AYLAR[11]}: {odemeAraligi(12)}).
+          </p>
+
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {veri.aylar.map((a) => (
               <button
@@ -399,7 +410,7 @@ export default function OgrenciOdemeKarti({ ogrenciId }) {
               >
                 <span className="flex w-full items-center gap-1.5 font-semibold">
                   <span className="truncate">{AYLAR[a.ay - 1]}</span>
-                  {buAyMi(a) ? <span className="text-[11.5px] font-normal text-ink/60">bu ay</span> : null}
+                  {guncelMi(a) ? <span className="text-[11.5px] font-normal text-ink/60">güncel</span> : null}
                 </span>
                 <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-ink/75">
                   {GECIKMIS.includes(durumOf(a)) ? <AlertTriangle size={13} strokeWidth={1.5} className="shrink-0 text-hata-800" aria-hidden="true" /> : null}
@@ -419,6 +430,7 @@ export default function OgrenciOdemeKarti({ ogrenciId }) {
                   <span className="text-[16.5px] font-semibold">
                     {AYLAR[a.ay - 1]} {yil}
                   </span>
+                  <span className="text-[13px] text-ink/60">{odemeAraligi(a.ay)}</span>
                   <OdemeDurumuEtiketi belirgin durum={durumOf(a)} />
                   {a.odemeler.length > 0 ? <b className="font-semibold tabular-nums">{tl(a.odenenTutar)}</b> : null}
                   {odemeAlinir ? (

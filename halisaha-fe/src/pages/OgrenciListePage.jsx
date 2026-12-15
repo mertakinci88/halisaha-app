@@ -13,18 +13,19 @@ import { Hata, Yukleniyor } from '@/components/ui/durum';
 import { grupService, ogrenciService } from '@/services';
 import { apiHata } from '@/lib/api';
 import { useHata } from '@/context/ToastContext';
-import { AYLAR, tl } from '@/lib/format';
+import { AYLAR, guncelOdemeAyi, odemeAraligi, tl } from '@/lib/format';
 import { useEnvanterTurleri } from '@/lib/envanter';
 import BilgiIkonu, { BilgiMaddeleri } from '@/components/BilgiIkonu';
 
 const BOYUT = 10;
-const ODEME_PARAMLARI = ['odendi', 'bekleyen', 'hic', 'kismi', 'gecikmis'];
+const ODEME_PARAMLARI = ['odendi', 'bekleyen', 'hic', 'kismi', 'onceki', 'odemesiz'];
 const ODEME_SECENEKLERI = [
   { deger: 'odendi', ad: 'Ödendi' },
   { deger: 'bekleyen', ad: 'Ödeme bekleyen' },
   { deger: 'hic', ad: '\u00a0\u00a0– Hiç ödeme yapmamış' },
   { deger: 'kismi', ad: '\u00a0\u00a0– Kısmi ödeme yapmış' },
-  { deger: 'gecikmis', ad: '\u00a0\u00a0– Gecikmiş' },
+  { deger: 'onceki', ad: 'Önceki aylardan borcu olan' },
+  { deger: 'odemesiz', ad: 'Ödemesiz öğrenciler' },
 ];
 // ?envanter=teslim | borclu | almamis | tamam (eksik = teslim; eski bağlantılar için): envanter durumuna göre filtre
 const ENVANTER_PARAMLARI = {
@@ -51,8 +52,9 @@ const BOS_SAYFA = { icerik: [], sayfa: 0, boyut: BOYUT, toplamKayit: 0, toplamSa
 
 export default function OgrenciListePage() {
   const navigate = useNavigate();
+  const odemeAyi = guncelOdemeAyi();
   const [params, setParams] = useSearchParams();
-  // ?odeme=odendi | bekleyen | hic | kismi | gecikmis: içinde bulunulan ayın ödeme durumuna göre filtre (panodaki bağlantılar bekleyen kullanır)
+  // ?odeme=odendi | bekleyen | hic | kismi | onceki | odemesiz: içinde bulunulan ödeme ayının durumuna göre filtre; onceki = geçmiş aylardan ödenmemiş borcu olanlar (panodaki bağlantılar bekleyen kullanır)
   const odeme = ODEME_PARAMLARI.includes(params.get('odeme')) ? params.get('odeme') : '';
   const envanterParam = params.get('envanter');
   const envanter = envanterParam === 'eksik' ? 'teslim' : ENVANTER_PARAMLARI[envanterParam] ? envanterParam : '';
@@ -98,7 +100,7 @@ export default function OgrenciListePage() {
     setYukleniyor(true);
     setHata('');
     ogrenciService
-      .list({ q: aramaAktif || undefined, grupId: grupId || undefined, durum: durum || undefined, odeme: odeme ? odeme.toUpperCase() : undefined, envanter: envanter ? ENVANTER_PARAMLARI[envanter] : undefined, envanterTur: tur || undefined, kayit: kayit ? kayit.toUpperCase() : undefined, antrenmanGun: antrenman || undefined, transferBekleyen: transferBekleyen || undefined, devamsizlik: devamsiz || undefined, sayfa, boyut: BOYUT })
+      .list({ q: aramaAktif || undefined, grupId: grupId || undefined, durum: durum || undefined, odeme: odeme ? (odeme === 'onceki' ? 'ONCEKI_BORCLU' : odeme.toUpperCase()) : undefined, envanter: envanter ? ENVANTER_PARAMLARI[envanter] : undefined, envanterTur: tur || undefined, kayit: kayit ? kayit.toUpperCase() : undefined, antrenmanGun: antrenman || undefined, transferBekleyen: transferBekleyen || undefined, devamsizlik: devamsiz || undefined, sayfa, boyut: BOYUT })
       .then(setVeri)
       .catch((e) => setHata(apiHata(e), { sessiz: true }))
       .finally(() => setYukleniyor(false));
@@ -214,17 +216,17 @@ export default function OgrenciListePage() {
 
         {panelAcik ? (
           <div className="grid gap-3 border border-hairline bg-ink/3 p-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label={<>Bu ayki ödeme durumu<BilgiIkonu
+            <Field label={<>Ödeme durumu<BilgiIkonu
                   metin={
                     <BilgiMaddeleri
-                      giris={`Yalnızca içinde bulunulan ay (${AYLAR[new Date().getMonth()]} ${new Date().getFullYear()}) için geçerlidir; geçmiş aylar listelenmez.`}
+                      giris={`Her ayın ödemesi o ayın 15'inden ertesi ayın 15'ine kadar alınır. Şu an ${AYLAR[odemeAyi.ay - 1]} ödemesi alınıyor (${odemeAraligi(odemeAyi.ay)}); Ödendi, bekleyen, hiç ve kısmi seçenekleri yalnızca bu ay için geçerlidir.`}
                       maddeler={[
-                        ['Ödendi', 'Ayı tamamlamış (Tamamı ödendi işaretli ya da parasız kapatılmış).'],
-                        ['Ödeme bekleyen', 'Ayı henüz tamamlamamış; kısmi ödeme yapanlar da dahil.'],
+                        ['Ödendi', 'Bu ayı tamamlamış (Tamamı ödendi işaretli ya da parasız kapatılmış).'],
+                        ['Ödeme bekleyen', 'Bu ayı henüz tamamlamamış; kısmi ödeme yapanlar da dahil.'],
                         ['Hiç ödeme yapmamış', 'Bu ay için hiç ödeme girilmemiş.'],
-                        ['Kısmi ödeme yapmış', 'Ödeme almış ama ayı tamamlamamış.'],
-                        ['Gecikmiş', 'Ayın 15\'i geçtiği halde ayı tamamlamamış.'],
-                        ['Ödemesiz öğrenciler', 'Ödeme alınmayan öğrenciler (Ödemesiz etiketli) bu filtrelerin hiçbirinde yer almaz.'],
+                        ['Kısmi ödeme yapmış', 'Ödeme almış ama bu ayı tamamlamamış.'],
+                        ['Önceki aylardan borcu olan', 'Kayıt olduğu aydan itibaren, süresi dolmuş bir ayın ödemesini tamamlamamış.'],
+                        ['Ödemesiz öğrenciler', 'Ödeme alınmayan öğrenciler (Ödemesiz etiketli); diğer ödeme filtrelerinde yer almazlar.'],
                       ]}
                     />
                   }
@@ -334,7 +336,7 @@ export default function OgrenciListePage() {
                   <Th>Grup</Th>
                   <Th>Veli</Th>
                   <Th>Telefon</Th>
-                  <Th>Bu ayki ödeme</Th>
+                  <Th>Ödeme</Th>
                   <Th>Durum</Th>
                   <Th>Not</Th>
                   <Th />
@@ -350,7 +352,7 @@ export default function OgrenciListePage() {
                       <Td etiket="Grup" className="text-ink/55">{o.grupAd || '—'}</Td>
                       <Td etiket="Veli">{o.veliAdSoyad || '—'}</Td>
                       <Td etiket="Telefon" className="tabular-nums">{o.veliTelNo || '—'}</Td>
-                      <Td etiket="Bu ayki ödeme">
+                      <Td etiket="Ödeme">
                         <OdemeDurumuEtiketi durum={o.odemeDurumu} />
                       </Td>
                       <Td etiket="Durum">

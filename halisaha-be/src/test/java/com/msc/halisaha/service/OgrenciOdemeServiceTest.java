@@ -73,7 +73,7 @@ class OgrenciOdemeServiceTest {
     void yilHerZamanOnIkiAyDondurur() {
         OgrenciOdemeYilResponse r = odemeService.getir(ogrenci.getId(), 2030);
         assertEquals(12, r.aylar().size());
-        assertEquals(OgrenciOdemeDurumu.ODEME_BEKLIYOR, ay(r, 1).durum());
+        assertEquals(OgrenciOdemeDurumu.DONEM_BASLAMADI, ay(r, 1).durum());   // 2030: dönemi henüz başlamamış, etiket yok
         assertEquals(0, BigDecimal.ZERO.compareTo(r.toplamOdenen()));
     }
 
@@ -81,7 +81,7 @@ class OgrenciOdemeServiceTest {
     void tamamOdemeAyiOdendiYapar() {
         OgrenciOdemeYilResponse r = ekle(1, odeme("1000", OdemeYontemi.NAKIT, null, true));
         assertEquals(OgrenciOdemeDurumu.ODENDI, ay(r, 1).durum());
-        assertEquals(OgrenciOdemeDurumu.ODEME_BEKLIYOR, ay(r, 2).durum());
+        assertEquals(OgrenciOdemeDurumu.DONEM_BASLAMADI, ay(r, 2).durum());
         assertEquals(0, new BigDecimal("1000").compareTo(r.toplamOdenen()));
     }
 
@@ -141,7 +141,7 @@ class OgrenciOdemeServiceTest {
     void sadeceNotAyiOdenmisSaymaz() {
         OgrenciOdemeYilResponse r = ekle(9, new OgrenciOdemeRequest(null, null, null, null, "İzinli, ödeme sonra", false));
         assertEquals("İzinli, ödeme sonra", ay(r, 9).odemeler().get(0).not());
-        assertEquals(OgrenciOdemeDurumu.ODEME_BEKLIYOR, ay(r, 9).durum());      // 2030: vadesi gelmemiş, tutar yok
+        assertEquals(OgrenciOdemeDurumu.DONEM_BASLAMADI, ay(r, 9).durum());      // 2030: dönemi başlamamış, tutar yok
     }
 
     @Test

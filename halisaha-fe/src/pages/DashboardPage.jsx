@@ -206,7 +206,9 @@ export default function DashboardPage() {
                         .slice(0, 5)
                         .map((o) => (
                           <Tr key={o.id} className="cursor-pointer" onClick={() => navigate('/ogrenciler/' + o.id)}>
-                            <Td>{o.adSoyad}</Td>
+                            <Td>
+                              {o.adSoyad}
+                            </Td>
                             <Td className="text-[13.5px] text-ink/55">{o.grupAd || '—'}</Td>
                           </Tr>
                         ))
