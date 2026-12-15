@@ -6,7 +6,10 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
@@ -43,6 +46,11 @@ public class Isletme {
     @Enumerated(EnumType.STRING)
     @Column(name = "durum", nullable = false, length = 20)
     private IsletmeDurum durum;
+
+    /** Açık modülleri ve kullanıcı limitini belirleyen paket. */
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "paket_id", nullable = false)
+    private Paket paket;
 
     @Column(name = "kayit_tarih", nullable = false, updatable = false)
     private LocalDateTime kayitTarih;

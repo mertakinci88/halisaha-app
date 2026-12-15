@@ -4,12 +4,12 @@ import { ArrowLeft, KeyRound, Plus, Save, ShieldCheck, User, UserCheck, UserX, X
 import { PageHeader } from '@/components/AppLayout';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Field, Input, TelInput } from '@/components/ui/input';
+import { Field, Input, Select, TelInput } from '@/components/ui/input';
 import { Seg, SegOpt } from '@/components/ui/seg';
 import { Tag } from '@/components/ui/tag';
 import { Table, Th, Td, Tr, Bos } from '@/components/ui/table';
 import { Hata, Yukleniyor } from '@/components/ui/durum';
-import { isletmeService } from '@/services';
+import { isletmeService, paketService } from '@/services';
 import { apiHata } from '@/lib/api';
 import { telRakam } from '@/lib/format';
 import { useHata, useToast } from '@/context/ToastContext';
@@ -20,7 +20,8 @@ export default function IsletmeDetayPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [isletme, setIsletme] = useState(null);
-  const [bilgi, setBilgi] = useState({ ad: '', yoneticiAdSoyad: '', yoneticiTelNo: '' });
+  const [bilgi, setBilgi] = useState({ ad: '', yoneticiAdSoyad: '', yoneticiTelNo: '', paketId: '' });
+  const [paketler, setPaketler] = useState([]);
   const [kullanicilar, setKullanicilar] = useState([]);
   const [yeni, setYeni] = useState(BOS_KULLANICI);
   const [sifreHedef, setSifreHedef] = useState(null);
@@ -31,13 +32,15 @@ export default function IsletmeDetayPage() {
   const [islemde, setIslemde] = useState(false);
 
   const yukle = () =>
-    Promise.all([isletmeService.get(id), isletmeService.kullanicilar(id)])
-      .then(([i, k]) => {
+    Promise.all([isletmeService.get(id), isletmeService.kullanicilar(id), paketService.list()])
+      .then(([i, k, p]) => {
+        setPaketler(p);
         setIsletme(i);
         setBilgi({
           ad: i.ad,
           yoneticiAdSoyad: i.yoneticiAdSoyad || '',
           yoneticiTelNo: telRakam(i.yoneticiTelNo),
+          paketId: String(i.paketId),
         });
         setKullanicilar(k);
       })
@@ -72,6 +75,7 @@ export default function IsletmeDetayPage() {
           ad: bilgi.ad.trim(),
           yoneticiAdSoyad: bilgi.yoneticiAdSoyad.trim(),
           yoneticiTelNo: bilgi.yoneticiTelNo ? '0' + bilgi.yoneticiTelNo : '',
+          paketId: Number(bilgi.paketId),
         }),
       'İşletme güncellendi.',
     );
@@ -146,6 +150,20 @@ export default function IsletmeDetayPage() {
               <Field label="Yönetici telefon">
                 <TelInput value={bilgi.yoneticiTelNo} onChange={(v) => setBilgi((p) => ({ ...p, yoneticiTelNo: v }))} />
               </Field>
+              <Field label="Paket">
+                <Select value={bilgi.paketId} onChange={(e) => setBilgi((p) => ({ ...p, paketId: e.target.value }))} required>
+                  {paketler
+                    .filter((p) => p.aktif || String(p.id) === String(isletme.paketId))
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.ad} ({p.kullaniciLimiti == null ? 'sınırsız kullanıcı' : p.kullaniciLimiti + ' kullanıcı'})
+                      </option>
+                    ))}
+                </Select>
+                <p className="m-0 mt-1.5 text-[13px] text-ink/55">
+                  Paket değişince işletmenin menüleri ve kullanıcı limiti hemen değişir; personelin kayıtlı yetkileri silinmez.
+                </p>
+              </Field>
               <Button type="submit" variant="primary" disabled={islemde || !bilgi.ad.trim()}>
                 <Save size={16} strokeWidth={1.5} />
                 <span>Bilgileri güncelle</span>
@@ -213,7 +231,12 @@ export default function IsletmeDetayPage() {
         </div>
 
         <Card className="min-w-0 gap-3.5 self-start">
-          <h4 className="text-[22px]">Kullanıcılar</h4>
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <h4 className="text-[22px]">Kullanıcılar</h4>
+            <span className="ml-auto text-[13.5px] tabular-nums text-ink/60">
+              {kullanicilar.filter((k) => k.durum === 'AKTIF').length} / {isletme.kullaniciLimiti ?? 'sınırsız'} aktif kullanıcı
+            </span>
+          </div>
           <Table>
             <thead>
               <tr>

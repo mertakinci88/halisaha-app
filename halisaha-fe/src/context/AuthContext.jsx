@@ -59,8 +59,9 @@ export function AuthProvider({ children }) {
   const isAdmin = kullanici?.rol === 'ADMIN';
   const isSuperAdmin = kullanici?.rol === 'SUPER_ADMIN';
   const yetkiVar = useCallback(
-    (modul) => isAdmin || Boolean(kullanici?.yetkiler?.includes(modul)),
-    [isAdmin, kullanici],
+    // Admin için me.yetkiler paketin tüm modüllerini, personel için paketle kesişen yetkilerini içerir
+    (modul) => Boolean(kullanici?.yetkiler?.includes(modul)),
+    [kullanici],
   );
 
   const value = useMemo(

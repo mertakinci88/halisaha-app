@@ -10,19 +10,23 @@ import RezervasyonSekmesi from '@/components/rapor/RezervasyonSekmesi';
 import EnvanterSekmesi from '@/components/rapor/EnvanterSekmesi';
 import KullaniciSekmesi from '@/components/rapor/KullaniciSekmesi';
 import { DONEMLER } from '@/lib/rapor';
+import { useAuth } from '@/context/AuthContext';
 
 const DONEM_IKON = { BUGUN: CalendarCheck, HAFTA: CalendarRange, AY: CalendarDays, GECEN_AY: CalendarMinus, YIL: Calendar };
 
 const SEKMELER = [
   { kod: 'FINANS', Ikon: Banknote, ad: 'Finans' },
-  { kod: 'OGRENCI', Ikon: Users, ad: 'Öğrenci' },
-  { kod: 'YOKLAMA', Ikon: ClipboardCheck, ad: 'Yoklama' },
+  { kod: 'OGRENCI', Ikon: Users, ad: 'Öğrenci', modul: 'OGRENCI' },
+  { kod: 'YOKLAMA', Ikon: ClipboardCheck, ad: 'Yoklama', modul: 'YOKLAMA' },
   { kod: 'REZERVASYON', Ikon: CalendarDays, ad: 'Rezervasyon' },
-  { kod: 'ENVANTER', Ikon: Package, ad: 'Envanter' },
+  { kod: 'ENVANTER', Ikon: Package, ad: 'Envanter', modul: 'ENVANTER' },
   { kod: 'KULLANICI', Ikon: UserRound, ad: 'Kullanıcı' },
 ];
 
 export default function RaporPage() {
+  const { yetkiVar } = useAuth();
+  // Yalnızca paketin kapsadığı modüllere ait sekmeler görünür
+  const sekmeler = SEKMELER.filter((s) => !s.modul || yetkiVar(s.modul));
   const [sekme, setSekme] = useState('FINANS');
   const [donem, setDonem] = useState('AY');
   const [ozel, setOzel] = useState(() => DONEMLER.find((d) => d.kod === 'AY').aralik());
@@ -42,7 +46,7 @@ export default function RaporPage() {
       <div className="mb-5 flex flex-col gap-3">
         <div className="max-w-full overflow-x-auto">
           <Seg>
-            {SEKMELER.map((s) => (
+            {sekmeler.map((s) => (
               <SegOpt className="whitespace-nowrap" key={s.kod} active={sekme === s.kod} onClick={() => setSekme(s.kod)}>
                 <s.Ikon size={16} strokeWidth={1.5} />
                 <span>{s.ad}</span>

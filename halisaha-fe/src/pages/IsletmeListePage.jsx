@@ -68,6 +68,7 @@ export default function IsletmeListePage() {
             <thead>
               <tr>
                 <Th>İşletme</Th>
+                <Th>Paket</Th>
                 <Th>Yönetici</Th>
                 <Th>Kayıt tarihi</Th>
                 <Th>Durum</Th>
@@ -76,11 +77,12 @@ export default function IsletmeListePage() {
             </thead>
             <tbody>
               {isletmeler.length === 0 ? (
-                <Bos colSpan={5}>İşletme kaydı bulunamadı.</Bos>
+                <Bos colSpan={6}>İşletme kaydı bulunamadı.</Bos>
               ) : (
                 isletmeler.map((i) => (
                   <Tr key={i.id}>
                     <Td tam className="font-semibold sm:font-normal">{i.ad}</Td>
+                    <Td etiket="Paket" className="whitespace-nowrap"><Tag tone="neutral">{i.paketAd}</Tag></Td>
                     <Td etiket="Yönetici" className="whitespace-nowrap">
                       {i.yoneticiAdSoyad || '—'}
                       {i.yoneticiTelNo ? <span className="ml-2 text-ink/55">{telGoster(i.yoneticiTelNo)}</span> : null}

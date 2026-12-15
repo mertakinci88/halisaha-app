@@ -42,7 +42,7 @@ export const kullaniciService = {
 export const isletmeService = {
   list: () => api.get('/api/isletmeler').then((r) => r.data),
   get: (id) => api.get('/api/isletmeler/' + id).then((r) => r.data),
-  /** body: { ad, yonetici: { adSoyad, kullaniciAdi, sifre } } — işletme ve ilk admini birlikte oluşturulur */
+  /** body: { ad, paketId, yonetici: { adSoyad, kullaniciAdi, sifre } } — işletme ve ilk admini birlikte oluşturulur */
   create: (body) => api.post('/api/isletmeler', body).then((r) => r.data),
   update: (id, body) => api.put('/api/isletmeler/' + id, body).then((r) => r.data),
   durumGuncelle: (id, durum) =>
@@ -56,6 +56,16 @@ export const isletmeService = {
       .then((r) => r.data),
   sifreSifirla: (id, kullaniciId, sifre) =>
     api.put('/api/isletmeler/' + id + '/kullanicilar/' + kullaniciId + '/sifre', { sifre }),
+};
+
+/* ── /api/paketler (yalnızca SUPER_ADMIN) ───────────────────── */
+export const paketService = {
+  list: () => api.get('/api/paketler').then((r) => r.data),
+  get: (id) => api.get('/api/paketler/' + id).then((r) => r.data),
+  /** body: { ad, kullaniciLimiti (boş = sınırsız), moduller: [...] } */
+  create: (body) => api.post('/api/paketler', body).then((r) => r.data),
+  update: (id, body) => api.put('/api/paketler/' + id, body).then((r) => r.data),
+  aktifGuncelle: (id, aktif) => api.patch('/api/paketler/' + id + '/aktif', null, { params: { aktif } }).then((r) => r.data),
 };
 
 /* ── /api/sahalar ──────────────────────────────────────────── */

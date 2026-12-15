@@ -18,7 +18,7 @@ import { grupYetkisiGecerli, MODUL_LABEL, ModulIkon, OGRENCI_ISLEM_YETKILERI, TU
 export default function PersonelDuzenlePage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { kullanici: ben } = useAuth();
+  const { kullanici: ben, yetkiVar } = useAuth();
   const [kullanici, setKullanici] = useState(null);
   const [yetkiler, setYetkiler] = useState([]);
   const [grupYetki, setGrupYetki] = useState({ kisitli: false, grupIdleri: [] });
@@ -245,7 +245,7 @@ export default function PersonelDuzenlePage() {
                 Varsayılan olarak yalnızca rezervasyon alabilir. Ek menüleri açıp kapatabilirsiniz.
               </p>
               <div className="flex flex-wrap gap-2">
-                {TUM_MODULLER.map((m) => (
+                {TUM_MODULLER.filter((m) => yetkiVar(m)).map((m) => (
                   <SegOpt
                     key={m}
                     active={yetkiler.includes(m)}
@@ -267,7 +267,7 @@ export default function PersonelDuzenlePage() {
                   <p className="m-0 text-[13.5px] text-ink/55">
                     Öğrenci detayında hangi kartları görüp işlem yapabileceği. İşaretlenmeyen kart hiç görünmez.
                   </p>
-                  <OgrenciIslemYetkileri yetkiler={yetkiler} onTogla={yetkiSecTogla} />
+                  <OgrenciIslemYetkileri yetkiler={yetkiler} onTogla={yetkiSecTogla} izinli={OGRENCI_ISLEM_YETKILERI.filter((m) => yetkiVar(m))} />
                 </div>
               </>
             ) : null}

@@ -18,5 +18,7 @@ public interface KullaniciRepository extends JpaRepository<Kullanici, Long> {
 
     long countByIsletmeIdAndRolAndDurum(Long isletmeId, Rol rol, KullaniciDurum durum);
 
+    long countByIsletmeIdAndDurum(Long isletmeId, KullaniciDurum durum);
+
     boolean existsByRol(Rol rol);
 }

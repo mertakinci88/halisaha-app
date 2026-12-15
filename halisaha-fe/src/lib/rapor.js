@@ -76,3 +76,9 @@ export const tlKisa = (n) => {
   if (Math.abs(v) >= 1000) return (v / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' bin';
   return String(v);
 };
+
+/** ["a", "b", "c"] → "a, b ve c" (yardım metinlerinde paketteki kaynakları sıralamak için). */
+export function virgulVe(ogeler) {
+  if (ogeler.length <= 1) return ogeler.join('');
+  return ogeler.slice(0, -1).join(', ') + ' ve ' + ogeler[ogeler.length - 1];
+}

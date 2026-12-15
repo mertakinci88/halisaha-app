@@ -9,7 +9,9 @@ import com.msc.halisaha.dto.KullaniciOlusturRequest;
 import com.msc.halisaha.entity.Isletme;
 import com.msc.halisaha.entity.IsletmeDurum;
 import com.msc.halisaha.entity.Rol;
+import com.msc.halisaha.entity.Paket;
 import com.msc.halisaha.repository.IsletmeRepository;
+import com.msc.halisaha.repository.PaketRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,7 @@ public class IsletmeService {
 
     private final IsletmeRepository isletmeRepository;
     private final KullaniciService kullaniciService;
+    private final PaketRepository paketRepository;
 
     public List<IsletmeResponse> list() {
         return isletmeRepository.findAll().stream()
@@ -43,6 +46,7 @@ public class IsletmeService {
                 .ad(request.ad().trim())
                 .yoneticiAdSoyad(bosIseNull(request.yoneticiAdSoyad()))
                 .yoneticiTelNo(bosIseNull(request.yoneticiTelNo()))
+                .paket(paketGetir(request.paketId()))
                 .build());
         IsletmeOlusturRequest.Yonetici y = request.yonetici();
         kullaniciService.create(isletme.getId(),
@@ -56,6 +60,9 @@ public class IsletmeService {
         isletme.setAd(request.ad().trim());
         isletme.setYoneticiAdSoyad(bosIseNull(request.yoneticiAdSoyad()));
         isletme.setYoneticiTelNo(bosIseNull(request.yoneticiTelNo()));
+        if (request.paketId() != null && !request.paketId().equals(isletme.getPaket().getId())) {
+            isletme.setPaket(paketGetir(request.paketId()));
+        }
         return IsletmeResponse.from(isletme);
     }
 
@@ -65,6 +72,15 @@ public class IsletmeService {
         Isletme isletme = getEntity(id);
         isletme.setDurum(durum);
         return IsletmeResponse.from(isletme);
+    }
+
+    private Paket paketGetir(Long paketId) {
+        Paket paket = paketRepository.findById(paketId)
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Paket bulunamadı: " + paketId));
+        if (!paket.isAktif()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Bu paket kullanıma kapalı: " + paket.getAd());
+        }
+        return paket;
     }
 
     private static String bosIseNull(String s) {

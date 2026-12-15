@@ -42,13 +42,15 @@ import PersonelDuzenlePage from '@/pages/PersonelDuzenlePage';
 import IsletmeListePage from '@/pages/IsletmeListePage';
 import IsletmeKayitPage from '@/pages/IsletmeKayitPage';
 import IsletmeDetayPage from '@/pages/IsletmeDetayPage';
+import PaketListePage from '@/pages/PaketListePage';
+import PaketFormPage from '@/pages/PaketFormPage';
 
 function KorumaliAlan({ children }) {
   const { girisli, isSuperAdmin } = useAuth();
   const { pathname } = useLocation();
   if (!girisli) return <Navigate to="/giris" replace />;
   // Süper admin işletme verisine bağlı değildir; yalnızca /isletmeler altındaki sayfaları kullanır
-  if (isSuperAdmin && !pathname.startsWith('/isletmeler') && pathname !== '/sifre-degistir') return <Navigate to="/isletmeler" replace />;
+  if (isSuperAdmin && !pathname.startsWith('/isletmeler') && !pathname.startsWith('/paketler') && pathname !== '/sifre-degistir') return <Navigate to="/isletmeler" replace />;
   return children;
 }
 
@@ -168,6 +170,9 @@ export default function App() {
           element={<YetkiliRota modul="ENVANTER"><EnvanterDetayPage /></YetkiliRota>}
         />
 
+        <Route path="/paketler" element={<YetkiliRota sadeceSuperAdmin><PaketListePage /></YetkiliRota>} />
+        <Route path="/paketler/yeni" element={<YetkiliRota sadeceSuperAdmin><PaketFormPage /></YetkiliRota>} />
+        <Route path="/paketler/:id" element={<YetkiliRota sadeceSuperAdmin><PaketFormPage /></YetkiliRota>} />
         <Route
           path="/isletmeler"
           element={<YetkiliRota sadeceSuperAdmin><IsletmeListePage /></YetkiliRota>}
