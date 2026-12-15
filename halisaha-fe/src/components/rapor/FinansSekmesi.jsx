@@ -1,16 +1,18 @@
 import { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis } from 'recharts';
 import { raporService } from '@/services';
+import { useAuth } from '@/context/AuthContext';
 import { kisaTarih, AYLAR, tl } from '@/lib/format';
-import { RENK, tlKisa, yuzdeFark } from '@/lib/rapor';
+import { RENK, tlKisa, virgulVe, yuzdeFark } from '@/lib/rapor';
 import {
   GrafikAlani, Kutu, OranSatiri, Ozet, OzetIzgara, RaporDurumu, TooltipKutusu, useRapor,
 } from './RaporBilesenleri';
 
+// modul: kaynağın bağlı olduğu menü; paketinde olmayan kaynak raporda hiç görünmez
 const KAYNAKLAR = [
   { alan: 'rezervasyon', ad: 'Rezervasyon', renk: RENK.rezervasyon },
-  { alan: 'ogrenci', ad: 'Öğrenci ödemesi', renk: RENK.ogrenci },
-  { alan: 'envanter', ad: 'Envanter satışı', renk: RENK.envanter },
-  { alan: 'abonelik', ad: 'Abonelik', renk: RENK.abonelik },
+  { alan: 'ogrenci', ad: 'Öğrenci ödemesi', renk: RENK.ogrenci, modul: 'OGRENCI' },
+  { alan: 'envanter', ad: 'Envanter satışı', renk: RENK.envanter, modul: 'ENVANTER' },
+  { alan: 'abonelik', ad: 'Abonelik', renk: RENK.abonelik, modul: 'ABONELIK' },
 ];
 
 const YONTEMLER = [
@@ -20,12 +22,12 @@ const YONTEMLER = [
 ];
 
 /** Bekleyen tutarı türlerine ayırıp alt alta gösterir; yalnızca bekleyeni olan türler listelenir. */
-function BekleyenDagilimi({ bekleyen }) {
+function BekleyenDagilimi({ bekleyen, yetkiVar }) {
   const satirlar = [
     { ad: 'Rezervasyon', tutar: Number(bekleyen.rezervasyon) },
-    { ad: 'Envanter satışı', tutar: Number(bekleyen.envanter) },
-    { ad: 'Abonelik', tutar: Number(bekleyen.abonelik) },
-  ].filter((s) => s.tutar > 0);
+    { ad: 'Envanter satışı', tutar: Number(bekleyen.envanter), modul: 'ENVANTER' },
+    { ad: 'Abonelik', tutar: Number(bekleyen.abonelik), modul: 'ABONELIK' },
+  ].filter((s) => s.tutar > 0 && (!s.modul || yetkiVar(s.modul)));
   if (satirlar.length === 0) return <span>Ödenmemiş tutar yok</span>;
   return (
     <div className="flex flex-col gap-0.5">
@@ -40,7 +42,19 @@ function BekleyenDagilimi({ bekleyen }) {
 }
 
 export default function FinansSekmesi({ baslangic, bitis }) {
+  const { yetkiVar } = useAuth();
   const rapor = useRapor(() => raporService.finans({ baslangic, bitis }), [baslangic, bitis]);
+  const kaynaklar = KAYNAKLAR.filter((k) => !k.modul || yetkiVar(k.modul));
+  // Yardım metinleri yalnızca paketteki kaynakları anlatır
+  const tahsilatKaynaklari = virgulVe(['rezervasyon', ...(yetkiVar('OGRENCI') ? ['öğrenci'] : []), ...(yetkiVar('ENVANTER') ? ['envanter'] : []), ...(yetkiVar('ABONELIK') ? ['abonelik'] : [])]);
+  const bekleyenBilgi =
+    'Henüz ödenmemiş, alınması gereken tutar. Bu dönemdeki rezervasyonların (saha ve kafeterya ürünleri; maçı henüz oynanmamış olanlar dahil)'
+    + (yetkiVar('ENVANTER') ? ', bu dönemde satılan envanterin' : '')
+    + (yetkiVar('ABONELIK') ? (yetkiVar('ENVANTER') ? ' ve' : ',') + ' bu dönemde kaydı yapılan aboneliklerin kalan depozito borcudur' : ' kalan borcudur')
+    + '.'
+    + (yetkiVar('OGRENCI')
+      ? ' Öğrenci ödemeleri bu tutara dahil değildir, çünkü öğrencilerin ödemesi gereken sabit bir tutar tanımlı değil. Ödeme yapmayan öğrencileri Öğrenci sekmesinden görebilirsiniz.'
+      : '');
 
   return (
     <RaporDurumu rapor={rapor}>
@@ -54,20 +68,20 @@ export default function FinansSekmesi({ baslangic, bitis }) {
         return (
           <>
             <OzetIzgara className="lg:grid-cols-2">
-              <Ozet vurgu etiket="Tahsil edilen" bilgi="Seçilen dönemde kasaya giren toplam para: rezervasyon, öğrenci, envanter ve abonelik ödemeleri. Para hangi gün alındıysa o güne sayılır; iade edilen para, iadenin yapıldığı güne göre düşülmüştür (net tutar). Altındaki bilgi, karşılaştırma dönemindeki tahsilattır: seçtiğiniz dönemin hemen öncesindeki aynı uzunluktaki dönem (Bu yıl seçiliyse geçen yılın aynı günleri). O dönemde tahsilat varsa aradaki değişim yüzdesi de gösterilir." deger={tl(v.tahsilat.toplam)} fark={yuzdeFark(v.tahsilat.toplam, v.oncekiTahsilat.toplam)} alt={
+              <Ozet vurgu etiket="Tahsil edilen" bilgi={`Seçilen dönemde kasaya giren toplam para: ${tahsilatKaynaklari} ödemeleri. Para hangi gün alındıysa o güne sayılır; iade edilen para, iadenin yapıldığı güne göre düşülmüştür (net tutar). Altındaki bilgi, karşılaştırma dönemindeki tahsilattır: seçtiğiniz dönemin hemen öncesindeki aynı uzunluktaki dönem (Bu yıl seçiliyse geçen yılın aynı günleri). O dönemde tahsilat varsa aradaki değişim yüzdesi de gösterilir.`} deger={tl(v.tahsilat.toplam)} fark={yuzdeFark(v.tahsilat.toplam, v.oncekiTahsilat.toplam)} alt={
                   <>
                     {Number(v.iade) > 0 ? <div>İade {tl(v.iade)} düşüldü</div> : null}
                     <div>Önceki dönem ({kisaTarih(v.oncekiBaslangic)} – {kisaTarih(v.oncekiBitis)}): {tl(v.oncekiTahsilat.toplam)}</div>
                   </>
                 } />
-              <Ozet etiket="Bekleyen" bilgi="Henüz ödenmemiş, alınması gereken tutar. Bu dönemdeki rezervasyonların (saha ve kafeterya ürünleri; maçı henüz oynanmamış olanlar dahil), bu dönemde satılan envanterin ve bu dönemde kaydı yapılan aboneliklerin kalan depozito borcudur. Öğrenci ödemeleri bu tutara dahil değildir, çünkü öğrencilerin ödemesi gereken sabit bir tutar tanımlı değil. Ödeme yapmayan öğrencileri Öğrenci sekmesinden görebilirsiniz." deger={tl(v.bekleyen.toplam)} alt={<BekleyenDagilimi bekleyen={v.bekleyen} />} />
+              <Ozet etiket="Bekleyen" bilgi={bekleyenBilgi} deger={tl(v.bekleyen.toplam)} alt={<BekleyenDagilimi bekleyen={v.bekleyen} yetkiVar={yetkiVar} />} />
             </OzetIzgara>
-            <OzetIzgara className="lg:grid-cols-5">
+            <OzetIzgara className={kaynaklar.length >= 4 ? 'lg:grid-cols-5' : kaynaklar.length === 3 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}>
               <Ozet etiket="Rezervasyon (saha + kafeterya)" bilgi="Rezervasyonlar için alınan tüm ödemeler: kapora, kısmi ve kalan ödemeler. Ödeme saha ücreti ve eklenen kafeterya ürünleri için tek seferde alındığı için ikisi bir arada gösterilir." deger={tl(v.tahsilat.rezervasyon)} />
               <Ozet etiket="Kafeterya satışı" deger={tl(v.kafeteryaSatisi)} alt="Yandaki rezervasyon tutarının içindedir" bilgi="Bu dönemdeki rezervasyonlara eklenen kafeterya ürünlerinin (su, içecek vb.) satış tutarı. Ödenip ödenmediğine bakılmaz. Rezervasyon ödemesi içinde zaten sayıldığı için bu tutar toplama ayrıca eklenmez; sadece kafeteryadan ne kadar satıldığını göstermek içindir."/>
-              <Ozet etiket="Öğrenci ödemesi" bilgi="Öğrencilerin her ay yaptığı ödemeler. Ödemenin yapıldığı tarihe göre sayılır." deger={tl(v.tahsilat.ogrenci)} />
-              <Ozet etiket="Abonelik" deger={tl(v.tahsilat.abonelik)} bilgi="Abonelik depozitosu olarak alınan ödemeler (kayıttaki ilk ödeme ve sonradan alınan kalan ödemeler). Ödemenin alındığı tarihe göre sayılır; iptal sonrası depozitodan oynanan haftalara ayrıca ödeme alınmadığı için tekrar sayılmaz; artan depozito iade edilirse iade gününde düşülür. Abonelerin her hafta ödediği maç ücretleri Rezervasyon satırına yazılır." />
-              <Ozet etiket="Envanter satışı" bilgi="Öğrencilere satılan envanterler (forma, eşofman vb.) için alınan ödemeler. Satış başka bir ayda yapılıp ödeme bu dönemde alındıysa bu döneme yazılır." deger={tl(v.tahsilat.envanter)} />
+              {yetkiVar('OGRENCI') ? <Ozet etiket="Öğrenci ödemesi" bilgi="Öğrencilerin her ay yaptığı ödemeler. Ödemenin yapıldığı tarihe göre sayılır." deger={tl(v.tahsilat.ogrenci)} /> : null}
+              {yetkiVar('ABONELIK') ? <Ozet etiket="Abonelik" deger={tl(v.tahsilat.abonelik)} bilgi="Abonelik depozitosu olarak alınan ödemeler (kayıttaki ilk ödeme ve sonradan alınan kalan ödemeler). Ödemenin alındığı tarihe göre sayılır; iptal sonrası depozitodan oynanan haftalara ayrıca ödeme alınmadığı için tekrar sayılmaz; artan depozito iade edilirse iade gününde düşülür. Abonelerin her hafta ödediği maç ücretleri Rezervasyon satırına yazılır." /> : null}
+              {yetkiVar('ENVANTER') ? <Ozet etiket="Envanter satışı" bilgi="Öğrencilere satılan envanterler (forma, eşofman vb.) için alınan ödemeler. Satış başka bir ayda yapılıp ödeme bu dönemde alındıysa bu döneme yazılır." deger={tl(v.tahsilat.envanter)} /> : null}
             </OzetIzgara>
 
             <Kutu baslik="Tahsilat trendi" bilgi="Her gün (uzun dönemlerde her ay) kasaya giren para. Renkler paranın nereden geldiğini gösterir; çubuğun üzerine gelince tutarları görebilirsiniz." aciklama={gunluk ? 'Günlük tahsilat' : 'Aylık tahsilat'}>
@@ -83,7 +97,7 @@ export default function FinansSekmesi({ baslangic, bitis }) {
                         <TooltipKutusu
                           baslik={payload[0].payload.etiket}
                           satirlar={[
-                            ...KAYNAKLAR.map((k) => ({ ad: k.ad, deger: tl(payload[0].payload[k.alan]), renk: k.renk })),
+                            ...kaynaklar.map((k) => ({ ad: k.ad, deger: tl(payload[0].payload[k.alan]), renk: k.renk })),
                             { ad: 'Toplam', deger: tl(payload[0].payload.toplam) },
                           ]}
                         />
@@ -91,7 +105,7 @@ export default function FinansSekmesi({ baslangic, bitis }) {
                     }
                   />
                   <Legend wrapperStyle={{ fontSize: 13 }} />
-                  {KAYNAKLAR.map((k) => (
+                  {kaynaklar.map((k) => (
                     <Bar key={k.alan} dataKey={k.alan} name={k.ad} stackId="t" fill={k.renk} isAnimationActive={false} />
                   ))}
                 </BarChart>
@@ -99,9 +113,9 @@ export default function FinansSekmesi({ baslangic, bitis }) {
             </Kutu>
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              <Kutu baslik="Kaynağa göre" bilgi="Tahsilatın rezervasyon, öğrenci ödemesi ve envanter satışından ne kadarının geldiğini ve toplamdaki payını gösterir.">
+              <Kutu baslik="Kaynağa göre" bilgi={`Tahsilatın ${virgulVe(kaynaklar.map((k) => k.ad.toLocaleLowerCase('tr')))} kaynaklarından ne kadarının geldiğini ve toplamdaki payını gösterir.`}>
                 <div className="flex flex-col gap-3">
-                  {KAYNAKLAR.map((k) => (
+                  {kaynaklar.map((k) => (
                     <OranSatiri
                       key={k.alan}
                       etiket={k.ad}

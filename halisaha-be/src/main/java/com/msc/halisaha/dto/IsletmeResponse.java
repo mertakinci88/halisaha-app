@@ -11,10 +11,16 @@ public record IsletmeResponse(
         String yoneticiAdSoyad,
         String yoneticiTelNo,
         IsletmeDurum durum,
-        LocalDateTime kayitTarih
+        LocalDateTime kayitTarih,
+        Long paketId,
+        String paketAd,
+        /** Paketin en fazla aktif kullanıcı sayısı; null ise sınırsız. */
+        Integer kullaniciLimiti,
+        Integer sahaLimiti
 ) {
 
     public static IsletmeResponse from(Isletme isletme) {
-        return new IsletmeResponse(isletme.getId(), isletme.getAd(), isletme.getYoneticiAdSoyad(), isletme.getYoneticiTelNo(), isletme.getDurum(), isletme.getKayitTarih());
+        return new IsletmeResponse(isletme.getId(), isletme.getAd(), isletme.getYoneticiAdSoyad(), isletme.getYoneticiTelNo(), isletme.getDurum(), isletme.getKayitTarih(),
+                isletme.getPaket().getId(), isletme.getPaket().getAd(), isletme.getPaket().getKullaniciLimiti(), isletme.getPaket().getSahaLimiti());
     }
 }

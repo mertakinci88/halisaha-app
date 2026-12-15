@@ -46,7 +46,7 @@ class OturumTemizlikTest {
 
     @BeforeEach
     void hazirla() {
-        Isletme isletme = isletmeRepository.save(Isletme.builder().ad("Temizlik Test").build());
+        Isletme isletme = isletmeRepository.save(Isletme.builder().ad("Temizlik Test").paket(com.msc.halisaha.TestOturum.tamPaket()).build());
         kullanici = kullaniciRepository.save(Kullanici.builder().isletme(isletme).kullaniciAdi("tmz-" + UUID.randomUUID())
                 .sifre("x").adSoyad("Temizlik").rol(Rol.PERSONEL).durum(KullaniciDurum.AKTIF).build());
     }

@@ -10,6 +10,7 @@ public record IsletmeOlusturRequest(
         @NotBlank(message = "İşletme adı zorunludur") String ad,
         String yoneticiAdSoyad,
         String yoneticiTelNo,
+        @NotNull(message = "Paket seçimi zorunludur") Long paketId,
         @NotNull(message = "Yönetici bilgileri zorunludur") @Valid Yonetici yonetici
 ) {
 

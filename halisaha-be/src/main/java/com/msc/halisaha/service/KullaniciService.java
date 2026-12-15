@@ -76,6 +76,7 @@ public class KullaniciService {
         }
         Isletme isletme = isletmeRepository.findById(isletmeId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "İşletme bulunamadı: " + isletmeId));
+        kullaniciLimitiKontrol(isletme);
         Kullanici kullanici = Kullanici.builder()
                 .isletme(isletme)
                 .kullaniciAdi(request.kullaniciAdi())
@@ -85,7 +86,7 @@ public class KullaniciService {
                 .durum(KullaniciDurum.AKTIF)
                 .yetkiler(request.rol() == Rol.ADMIN || request.yetkiler() == null
                         ? new HashSet<>()
-                        : yetkiTemizle(request.yetkiler()))
+                        : yetkiTemizle(request.yetkiler(), isletme))
                 .build();
         if (request.rol() == Rol.PERSONEL && Boolean.TRUE.equals(request.grupKisitli())) {
             grupKisitiUygula(kullanici, isletmeId, true, request.grupIdleri());
@@ -155,7 +156,7 @@ public class KullaniciService {
         }
         Set<Modul> yeniYetkiler = kullanici.getYetkiler();
         yeniYetkiler.clear();
-        yeniYetkiler.addAll(yetkiTemizle(request.yetkiler()));
+        yeniYetkiler.addAll(yetkiTemizle(request.yetkiler(), kullanici.getIsletme()));
         return KullaniciResponse.from(kullanici);
     }
 
@@ -201,6 +202,9 @@ public class KullaniciService {
         if (sonAktifAdmin) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "İşletmedeki son aktif admin pasif hale getirilemez");
         }
+        if (durum == KullaniciDurum.AKTIF && kullanici.getDurum() != KullaniciDurum.AKTIF) {
+            kullaniciLimitiKontrol(kullanici.getIsletme());
+        }
         kullanici.setDurum(durum);
         return KullaniciResponse.from(kullanici);
     }
@@ -216,12 +220,26 @@ public class KullaniciService {
     }
 
     /** Öğrenci işlem yetkileri (transfer / ödeme / envanter / yoklama kartları) Öğrenciler menüsü olmadan anlamsızdır; menü yoksa düşürülür. */
-    private static Set<Modul> yetkiTemizle(Set<Modul> yetkiler) {
+    private static Set<Modul> yetkiTemizle(Set<Modul> yetkiler, Isletme isletme) {
         Set<Modul> sonuc = new HashSet<>(yetkiler);
+        // Paketinde olmayan modül personele verilemez
+        sonuc.retainAll(isletme.getPaket().getModuller());
         if (!sonuc.contains(Modul.OGRENCI)) {
             sonuc.removeAll(Set.of(Modul.OGRENCI_TRANSFER, Modul.OGRENCI_ODEME, Modul.OGRENCI_ENVANTER, Modul.OGRENCI_YOKLAMA));
         }
         return sonuc;
+    }
+
+    /** Paketin kullanıcı limiti doluysa (yalnızca aktif kullanıcılar sayılır) yeni aktif kullanıcıya izin verilmez. */
+    private void kullaniciLimitiKontrol(Isletme isletme) {
+        Integer limit = isletme.getPaket().getKullaniciLimiti();
+        if (limit == null) {
+            return;
+        }
+        if (kullaniciRepository.countByIsletmeIdAndDurum(isletme.getId(), KullaniciDurum.AKTIF) >= limit) {
+            throw new ApiException(HttpStatus.CONFLICT, "Paketinizde en fazla " + limit
+                    + " kullanıcı tanımlanabilir (" + isletme.getPaket().getAd() + " paketi). Daha fazlasına ihtiyacınız varsa bir üst pakete geçebilirsiniz.");
+        }
     }
 
     private Kullanici getEntity(Long isletmeId, Long id) {

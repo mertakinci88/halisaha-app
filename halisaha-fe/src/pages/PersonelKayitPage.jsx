@@ -11,11 +11,13 @@ import { kullaniciService } from '@/services';
 import { apiHata } from '@/lib/api';
 import { useHata, useToast } from '@/context/ToastContext';
 import GrupYetkiSecici from '@/components/GrupYetkiSecici';
+import { useAuth } from '@/context/AuthContext';
 import OgrenciIslemYetkileri from '@/components/OgrenciIslemYetkileri';
 import { grupYetkisiGecerli, MODUL_LABEL, ModulIkon, OGRENCI_ISLEM_YETKILERI, TUM_MODULLER } from '@/lib/yetki';
 
 export default function PersonelKayitPage() {
   const navigate = useNavigate();
+  const { yetkiVar } = useAuth();
   const [form, setForm] = useState({ adSoyad: '', kullaniciAdi: '', sifre: '', rol: 'PERSONEL' });
   const [yetkiler, setYetkiler] = useState([]);
   const [grupYetki, setGrupYetki] = useState({ kisitli: false, grupIdleri: [] });
@@ -123,7 +125,7 @@ export default function PersonelKayitPage() {
                 personel listesinden diğer menüleri açabilirsiniz.
               </p>
               <div className="flex flex-wrap gap-2">
-                {TUM_MODULLER.map((m) => (
+                {TUM_MODULLER.filter((m) => yetkiVar(m)).map((m) => (
                   <SegOpt
                     key={m}
                     active={yetkiler.includes(m)}
@@ -141,7 +143,7 @@ export default function PersonelKayitPage() {
                 <p className="m-0 mb-1.5 text-[13px] text-ink/55">
                   Öğrenci detayında hangi kartları görüp işlem yapabileceği. İşaretlenmeyen kart hiç görünmez.
                 </p>
-                <OgrenciIslemYetkileri yetkiler={yetkiler} onTogla={yetkiSecTogla} />
+                <OgrenciIslemYetkileri yetkiler={yetkiler} onTogla={yetkiSecTogla} izinli={OGRENCI_ISLEM_YETKILERI.filter((m) => yetkiVar(m))} />
               </Field>
             ) : null}
             {grupYetkisiGecerli(yetkiler) ? (

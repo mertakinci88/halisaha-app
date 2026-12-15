@@ -86,6 +86,23 @@ public class Kullanici {
     @Builder.Default
     private Set<Long> izinliGruplar = new HashSet<>();
 
+    /**
+     * Kullanıcının fiilen erişebildiği modüller: ADMIN için işletmenin paketindeki tüm modüller,
+     * PERSONEL için kendi yetkilerinin paketle kesişimi. SUPER_ADMIN için boştur.
+     */
+    public Set<Modul> etkinModuller() {
+        if (rol == Rol.SUPER_ADMIN || isletme == null || isletme.getPaket() == null) {
+            return Set.of();
+        }
+        Set<Modul> paketModulleri = isletme.getPaket().getModuller();
+        if (rol == Rol.ADMIN) {
+            return Set.copyOf(paketModulleri);
+        }
+        Set<Modul> sonuc = new HashSet<>(yetkiler);
+        sonuc.retainAll(paketModulleri);
+        return sonuc;
+    }
+
     @PrePersist
     void prePersist() {
         if (kayitTarih == null) {

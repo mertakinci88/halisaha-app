@@ -1,22 +1,31 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Save, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/AppLayout';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Field, Input, TelInput } from '@/components/ui/input';
+import { Field, Input, Select, TelInput } from '@/components/ui/input';
 import { Hata } from '@/components/ui/durum';
-import { isletmeService } from '@/services';
+import { isletmeService, paketService } from '@/services';
 import { apiHata } from '@/lib/api';
 
 import { useHata, useToast } from '@/context/ToastContext';
 
 export default function IsletmeKayitPage() {
   const navigate = useNavigate();
-  const [form, setForm] = useState({ ad: '', yoneticiAdSoyad: '', yoneticiTelNo: '', adSoyad: '', kullaniciAdi: '', sifre: '' });
+  const [form, setForm] = useState({ ad: '', yoneticiAdSoyad: '', yoneticiTelNo: '', paketId: '', adSoyad: '', kullaniciAdi: '', sifre: '' });
   const [hata, setHata] = useHata();
   const toast = useToast();
   const [kaydediyor, setKaydediyor] = useState(false);
+
+  const [paketler, setPaketler] = useState([]);
+
+  useEffect(() => {
+    paketService
+      .list()
+      .then((liste) => setPaketler(liste.filter((p) => p.aktif)))
+      .catch((e) => setHata(apiHata(e), { sessiz: true }));
+  }, []);
 
   const set = (k, v) => setForm((p) => ({ ...p, [k]: v }));
 
@@ -29,6 +38,7 @@ export default function IsletmeKayitPage() {
         ad: form.ad.trim(),
         yoneticiAdSoyad: form.yoneticiAdSoyad.trim(),
         yoneticiTelNo: form.yoneticiTelNo ? '0' + form.yoneticiTelNo : '',
+        paketId: Number(form.paketId),
         yonetici: {
           adSoyad: form.adSoyad.trim(),
           kullaniciAdi: form.kullaniciAdi.trim(),
@@ -75,6 +85,17 @@ export default function IsletmeKayitPage() {
               <TelInput value={form.yoneticiTelNo} onChange={(v) => set('yoneticiTelNo', v)} />
             </Field>
           </div>
+
+          <Field label="Paket">
+            <Select value={form.paketId} onChange={(e) => set('paketId', e.target.value)} required>
+              <option value="">Paket seçin</option>
+              {paketler.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.ad} ({p.kullaniciLimiti == null ? 'sınırsız kullanıcı' : p.kullaniciLimiti + ' kullanıcı'})
+                </option>
+              ))}
+            </Select>
+          </Field>
 
           <h4 className="mt-2 text-[22px]">Yönetici hesabı</h4>
           <p className="m-0 -mt-2 text-[13px] text-ink/55">

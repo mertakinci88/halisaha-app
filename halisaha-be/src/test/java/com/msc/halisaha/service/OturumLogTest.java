@@ -49,7 +49,7 @@ class OturumLogTest {
 
     @BeforeEach
     void hazirla() {
-        isletme = isletmeRepository.save(Isletme.builder().ad("Log Test İşletmesi").build());
+        isletme = isletmeRepository.save(Isletme.builder().ad("Log Test İşletmesi").paket(com.msc.halisaha.TestOturum.tamPaket()).build());
         kullaniciAdi = "log-" + UUID.randomUUID();
         kullanici = kullaniciRepository.save(Kullanici.builder().isletme(isletme).kullaniciAdi(kullaniciAdi)
                 .sifre(passwordEncoder.encode("Sifre123!")).adSoyad("Log Kullanıcı").rol(Rol.PERSONEL).durum(KullaniciDurum.AKTIF).build());

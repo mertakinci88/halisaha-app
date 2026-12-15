@@ -9,6 +9,7 @@ import {
   CupSoda,
   LayoutDashboard,
   Package,
+  Boxes,
   Layers,
   LogOut,
   ArrowRightLeft,
@@ -45,7 +46,10 @@ export default function AppLayout() {
 
   // Süper admin işletmelere bağlı değildir; yalnızca işletme yönetimini görür
   const nav = isSuperAdmin
-    ? [{ to: '/isletmeler', ad: 'İşletmeler', Icon: Building2, modul: null }]
+    ? [
+        { to: '/isletmeler', ad: 'İşletmeler', Icon: Building2, modul: null },
+        { to: '/paketler', ad: 'Paketler', Icon: Boxes, modul: null },
+      ]
     : NAV.filter((m) => !m.modul || yetkiVar(m.modul));
   if (isAdmin) {
     nav.push({ to: '/raporlar', ad: 'Rapor', Icon: BarChart3, modul: null });

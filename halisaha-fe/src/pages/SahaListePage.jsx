@@ -12,9 +12,11 @@ import { rezervasyonService, sahaService } from '@/services';
 import { apiHata } from '@/lib/api';
 import { useHata, useToast } from '@/context/ToastContext';
 import { tl } from '@/lib/format';
+import { useAuth } from '@/context/AuthContext';
 
 export default function SahaListePage() {
   const navigate = useNavigate();
+  const { kullanici: ben } = useAuth();
   const [sahalar, setSahalar] = useState([]);
   const [hata, setHata] = useHata();
   const toast = useToast();
@@ -23,6 +25,12 @@ export default function SahaListePage() {
   const [pasifUyarisi, setPasifUyarisi] = useState(null);
   const [gecmisUyarisi, setGecmisUyarisi] = useState(null);
   const [kontrolEdilenId, setKontrolEdilenId] = useState(null);
+
+  // Paketin saha limiti: yalnızca aktif sahalar sayılır
+  const limit = ben?.sahaLimiti ?? null;
+  const aktifSayisi = sahalar.filter((s) => s.durum === 'AKTIF').length;
+  const limitDolu = limit !== null && aktifSayisi >= limit;
+  const limitMesaji = `Paketinizde (${ben?.paketAd}) en fazla ${limit} aktif saha olabilir. Daha fazlasına ihtiyacınız varsa bir üst pakete geçebilirsiniz.`;
 
   const yukle = () => {
     setYukleniyor(true);
@@ -76,11 +84,21 @@ export default function SahaListePage() {
       <Card className="gap-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <h4 className="text-[22px]">Saha listesi</h4>
-          <Button variant="primary" className="ml-auto" onClick={() => navigate('/sahalar/yeni')}>
+          {limit !== null ? (
+            <span className="ml-2 text-[13.5px] tabular-nums text-ink/60">{aktifSayisi} / {limit} aktif saha</span>
+          ) : null}
+          <Button
+            variant="primary"
+            className="ml-auto"
+            disabled={limitDolu}
+            title={limitDolu ? limitMesaji : undefined}
+            onClick={() => navigate('/sahalar/yeni')}
+          >
             <Plus size={16} strokeWidth={1.5} />
             <span>Yeni saha</span>
           </Button>
         </div>
+        {limitDolu ? <p className="m-0 -mt-1.5 text-[13.5px] text-ink/60">{limitMesaji}</p> : null}
 
         {yukleniyor ? (
           <Yukleniyor />

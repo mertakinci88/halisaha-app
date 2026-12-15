@@ -11,9 +11,11 @@ import { kullaniciService } from '@/services';
 import { apiHata } from '@/lib/api';
 import { useHata, useToast } from '@/context/ToastContext';
 import { MODUL_LABEL, TUM_MODULLER } from '@/lib/yetki';
+import { useAuth } from '@/context/AuthContext';
 
 export default function PersonelListePage() {
   const navigate = useNavigate();
+  const { kullanici: ben } = useAuth();
   const [kullanicilar, setKullanicilar] = useState([]);
   const [hata, setHata] = useHata();
   const toast = useToast();
@@ -31,6 +33,12 @@ export default function PersonelListePage() {
   };
 
   useEffect(yukle, []);
+
+  // Paketin kullanıcı limiti: yalnızca aktif kullanıcılar sayılır
+  const limit = ben?.kullaniciLimiti ?? null;
+  const aktifSayisi = kullanicilar.filter((k) => k.durum === 'AKTIF').length;
+  const limitDolu = limit !== null && aktifSayisi >= limit;
+  const limitMesaji = `Paketinizde (${ben?.paketAd}) en fazla ${limit} aktif kullanıcı olabilir. Daha fazlasına ihtiyacınız varsa bir üst pakete geçebilirsiniz.`;
 
   const durumDegistir = async (k) => {
     setIslemde(k.id);
@@ -54,11 +62,21 @@ export default function PersonelListePage() {
       <Card className="gap-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <h4 className="text-[22px]">Kullanıcılar</h4>
-          <Button variant="primary" className="ml-auto" onClick={() => navigate('/personel/yeni')}>
+          {limit !== null ? (
+            <span className="ml-2 text-[13.5px] tabular-nums text-ink/60">{aktifSayisi} / {limit} aktif kullanıcı</span>
+          ) : null}
+          <Button
+            variant="primary"
+            className="ml-auto"
+            disabled={limitDolu}
+            title={limitDolu ? limitMesaji : undefined}
+            onClick={() => navigate('/personel/yeni')}
+          >
             <Plus size={16} strokeWidth={1.5} />
             <span>Yeni personel</span>
           </Button>
         </div>
+        {limitDolu ? <p className="m-0 -mt-1.5 text-[13.5px] text-ink/60">{limitMesaji}</p> : null}
 
         {yukleniyor ? (
           <Yukleniyor />
@@ -124,7 +142,8 @@ export default function PersonelListePage() {
                         variant={k.durum === 'AKTIF' ? 'cerceveHata' : 'cerceve'}
                         size="sm"
                         className="ml-1"
-                        disabled={islemde === k.id}
+                        disabled={islemde === k.id || (k.durum !== 'AKTIF' && limitDolu)}
+                        title={k.durum !== 'AKTIF' && limitDolu ? limitMesaji : undefined}
                         onClick={() => durumDegistir(k)}
                       >
                         {k.durum === 'AKTIF' ? <UserX size={14} strokeWidth={1.5} /> : <UserCheck size={14} strokeWidth={1.5} />}

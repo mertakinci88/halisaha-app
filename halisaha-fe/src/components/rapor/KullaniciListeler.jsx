@@ -5,8 +5,11 @@ import { Tag } from '@/components/ui/tag';
 import { Select } from '@/components/ui/input';
 import { kisaTarih, ODEME_YONTEMI_LABEL, tarihSaat, tl } from '@/lib/format';
 import { raporService } from '@/services';
+import { useAuth } from '@/context/AuthContext';
 import { Aciklama, Kutu, Ozet, OzetIzgara, RaporDurumu, Sayfalama, useRapor } from './RaporBilesenleri';
 
+// Rezervasyon her pakette vardır; diğer kaynaklar yalnızca ilgili menü pakette açıksa görünür
+const KAYNAK_MODUL = { OGRENCI: 'OGRENCI', ENVANTER: 'ENVANTER', ABONELIK: 'ABONELIK' };
 const KAYNAK = { REZERVASYON: 'Rezervasyon', OGRENCI: 'Öğrenci ödemesi', ENVANTER: 'Envanter satışı', ABONELIK: 'Abonelik' };
 
 const KesildiNotu = ({ kesildi }) =>
@@ -14,6 +17,8 @@ const KesildiNotu = ({ kesildi }) =>
 
 /** İade yapılan ödemeler: kaynağa göre toplamlar ve tek tek iadeler. */
 export function IadelerGorunumu({ baslangic, bitis }) {
+  const { yetkiVar } = useAuth();
+  const kaynakGorunur = (k) => !KAYNAK_MODUL[k] || yetkiVar(KAYNAK_MODUL[k]);
   const rapor = useRapor(() => raporService.kullaniciIadeler({ baslangic, bitis }), [baslangic, bitis]);
   return (
     <RaporDurumu rapor={rapor}>
@@ -21,7 +26,7 @@ export function IadelerGorunumu({ baslangic, bitis }) {
         <>
           <OzetIzgara>
             <Ozet vurgu etiket="Toplam iade" deger={tl(v.toplam)} bilgi="Seçilen dönemde geri verilen toplam para (iade tarihine göre)." />
-            {v.kaynaklar.map((k) => (
+            {v.kaynaklar.filter((k) => kaynakGorunur(k.kaynak)).map((k) => (
               <Ozet key={k.kaynak} etiket={KAYNAK[k.kaynak]} deger={tl(k.toplam)} alt={k.adet + ' iade'} />
             ))}
           </OzetIzgara>

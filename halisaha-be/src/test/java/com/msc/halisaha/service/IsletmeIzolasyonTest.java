@@ -240,7 +240,7 @@ class IsletmeIzolasyonTest {
 
     @Test
     void isletmeOlusturulurIlkAdminiylePasifIsletmeninKullanicisiGirisYapamaz() {
-        var isletme = isletmeService.create(new IsletmeOlusturRequest("C İşletmesi", "C Sahibi", null,
+        var isletme = isletmeService.create(new IsletmeOlusturRequest("C İşletmesi", "C Sahibi", null, 1L,
                 new IsletmeOlusturRequest.Yonetici("c-" + UUID.randomUUID(), "123456", "C Yönetici")));
         var kullanicilar = kullaniciService.list(isletme.id());
         assertEquals(1, kullanicilar.size());

@@ -38,9 +38,7 @@ public class UserPrincipal implements UserDetails {
         if (kullanici.getRol() == Rol.SUPER_ADMIN) {
             return List.of(new SimpleGrantedAuthority("ROLE_SUPER_ADMIN"));
         }
-        Set<Modul> etkinYetkiler = kullanici.getRol() == Rol.ADMIN
-                ? Set.of(Modul.values())
-                : kullanici.getYetkiler();
+        Set<Modul> etkinYetkiler = kullanici.etkinModuller();
 
         return Stream.concat(
                         Stream.of("ROLE_" + kullanici.getRol().name()),
