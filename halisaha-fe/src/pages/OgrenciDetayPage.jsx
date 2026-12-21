@@ -185,6 +185,12 @@ export default function OgrenciDetayPage() {
                   </Seg>
                 </Field>
               </div>
+
+              {kayitTarih ? (
+                <Field label="Kayıt tarihi">
+                  <Input type="text" value={tarihSaat(kayitTarih)} readOnly disabled />
+                </Field>
+              ) : null}
             </div>
             <div className="grid content-start gap-3.5 border-t border-divider pt-5 md:border-t-0 md:pt-0">
               <h4 className="text-[22px]">Veli bilgileri</h4>
@@ -212,14 +218,6 @@ export default function OgrenciDetayPage() {
               </Field>
             </div>
           </div>
-
-          {kayitTarih ? (
-            <div className="md:max-w-[calc(50%-20px)]">
-              <Field label="Kayıt tarihi">
-                <Input type="text" value={tarihSaat(kayitTarih)} readOnly disabled />
-              </Field>
-            </div>
-          ) : null}
 
           <div className="mt-1.5 flex gap-2">
             <Button type="submit" variant="primary" className="flex-1 md:flex-none" disabled={kaydediyor}>
