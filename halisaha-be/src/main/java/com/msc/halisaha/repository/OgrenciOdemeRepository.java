@@ -2,6 +2,7 @@ package com.msc.halisaha.repository;
 
 import com.msc.halisaha.entity.OgrenciOdeme;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -10,6 +11,11 @@ import java.util.List;
 import java.util.Optional;
 
 public interface OgrenciOdemeRepository extends JpaRepository<OgrenciOdeme, Long> {
+
+    /** Öğrenci silinmeden önce adını ödemelerine yazar (silinince öğrenci bağlantısı boşalır). */
+    @Modifying(flushAutomatically = true)
+    @Query("UPDATE OgrenciOdeme o SET o.ogrenciAd = :ad WHERE o.ogrenci.id = :ogrenciId")
+    int ogrenciAdiniYaz(@Param("ogrenciId") Long ogrenciId, @Param("ad") String ad);
 
     @Query("SELECT o FROM OgrenciOdeme o LEFT JOIN FETCH o.hesap WHERE o.ogrenci.id = :ogrenciId AND o.yil = :yil ORDER BY o.ay, o.odemeTarihi, o.id")
     List<OgrenciOdeme> findByOgrenciIdAndYil(@Param("ogrenciId") Long ogrenciId, @Param("yil") int yil);

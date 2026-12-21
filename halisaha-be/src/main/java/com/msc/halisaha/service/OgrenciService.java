@@ -142,10 +142,10 @@ public class OgrenciService {
     @Transactional
     public void delete(Long id) {
         Ogrenci ogrenci = getEntity(id);
-        if (envanterSatisRepository.existsByOgrenciId(id)) {
-            throw new ApiException(HttpStatus.CONFLICT,
-                    "Envanter satışı olan öğrenci silinemez; önce envanter satışlarını silin (teslim edilenlerin stoğu geri döner)");
-        }
+        // Ödemeler ve envanter satışları gelir raporlarında kalır; öğrenci bağlantısı boşalır, adı kayıtta saklanır.
+        // Stok adedi değişmez (teslim edilenler öğrenciyle gitti).
+        ogrenciOdemeRepository.ogrenciAdiniYaz(id, ogrenci.getAdSoyad());
+        envanterSatisRepository.ogrenciAdiniYaz(id, ogrenci.getAdSoyad());
         ogrenciRepository.delete(ogrenci);
     }
 

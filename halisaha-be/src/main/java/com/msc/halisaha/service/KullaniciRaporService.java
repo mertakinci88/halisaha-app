@@ -279,7 +279,11 @@ public class KullaniciRaporService {
                        CASE WHEN i.rezervasyon_id IS NOT NULL THEN 'REZERVASYON' WHEN i.ogrenci_odeme_id IS NOT NULL THEN 'OGRENCI'
                             WHEN i.envanter_satis_id IS NOT NULL THEN 'ENVANTER' ELSE 'ABONELIK' END AS kaynak,
                        COALESCE(i.rezervasyon_id, i.ogrenci_odeme_id, i.envanter_satis_id, i.abonelik_id) AS kaynak_id,
-                       COALESCE(r.ad_soyad, o1.ad_soyad, o2.ad_soyad, a.ad_soyad) AS ilgili
+                       COALESCE(r.ad_soyad, o1.ad_soyad,
+                                CASE WHEN i.ogrenci_odeme_id IS NOT NULL AND p.ogrenci_id IS NULL THEN COALESCE(p.ogrenci_ad, 'Öğrenci') || ' (silinmiş öğrenci)' END,
+                                o2.ad_soyad,
+                                CASE WHEN i.envanter_satis_id IS NOT NULL AND s.ogrenci_id IS NULL THEN COALESCE(s.ogrenci_ad, 'Öğrenci') || ' (silinmiş öğrenci)' END,
+                                a.ad_soyad) AS ilgili
                 FROM iade i
                 LEFT JOIN kullanici k ON k.id = i.kullanici_id
                 LEFT JOIN rezervasyon r ON r.id = i.rezervasyon_id
