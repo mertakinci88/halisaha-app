@@ -156,9 +156,9 @@ public class IadeService {
 
     private OgrenciOdeme ogrenciOdemeBul(Long id, Long isletmeId) {
         return ogrenciOdemeRepository.findById(id)
-                .filter(o -> o.getOgrenci().getIsletme().getId().equals(isletmeId))
+                .filter(o -> o.getIsletmeId().equals(isletmeId))
                 .map(o -> {
-                    grupKapsami.kontrol(o.getOgrenci());
+                    if (o.getOgrenci() != null) grupKapsami.kontrol(o.getOgrenci());
                     return o;
                 })
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Öğrenci ödemesi bulunamadı: " + id));
@@ -168,7 +168,7 @@ public class IadeService {
         return envanterSatisRepository.findById(id)
                 .filter(s -> s.getIsletme().getId().equals(isletmeId))
                 .map(s -> {
-                    grupKapsami.kontrol(s.getOgrenci());
+                    if (s.getOgrenci() != null) grupKapsami.kontrol(s.getOgrenci());
                     return s;
                 })
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Envanter satışı bulunamadı: " + id));

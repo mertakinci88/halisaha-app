@@ -66,7 +66,7 @@ public class OgrenciController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('MODUL_OGRENCI')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         ogrenciService.delete(id);
         return ResponseEntity.noContent().build();

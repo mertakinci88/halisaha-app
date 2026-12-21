@@ -44,9 +44,14 @@ public class EnvanterSatis {
     @JoinColumn(name = "isletme_id", nullable = false)
     private Isletme isletme;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "ogrenci_id", nullable = false)
+    /** Öğrenci silinirse boşalır; satış gelir raporlarında kalır, adı {@link #ogrenciAd}'da tutulur. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ogrenci_id")
     private Ogrenci ogrenci;
+
+    /** Silinen öğrencinin adı (öğrenci silinirken doldurulur). */
+    @Column(name = "ogrenci_ad", length = 255)
+    private String ogrenciAd;
 
     /** Satışın başlatıldığı set (set silinirse boşalır); özel satışta boş. */
     @ManyToOne(fetch = FetchType.LAZY)

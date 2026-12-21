@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { CircleCheck, CirclePause, Save, X } from 'lucide-react';
+import { CircleCheck, CirclePause, Save, Trash2, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PageHeader } from '@/components/AppLayout';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select, Textarea, TelInput } from '@/components/ui/input';
-import { telRakam } from '@/lib/format';
+import { telRakam, tarihSaat } from '@/lib/format';
+import { ConfirmDialog } from '@/components/ui/dialog';
 import { Seg, SegOpt } from '@/components/ui/seg';
 import { Hata, Yukleniyor } from '@/components/ui/durum';
 import { grupService, ogrenciService } from '@/services';
@@ -31,7 +32,7 @@ const BOS = {
 const tarihGirdisi = (v) => (v ? String(v).slice(0, 10) : '');
 
 export default function OgrenciDetayPage() {
-  const { yetkiVar } = useAuth();
+  const { yetkiVar, isAdmin } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
   const [gruplar, setGruplar] = useState([]);
@@ -41,6 +42,8 @@ export default function OgrenciDetayPage() {
   const toast = useToast();
   const [yukleniyor, setYukleniyor] = useState(true);
   const [kaydediyor, setKaydediyor] = useState(false);
+  const [kayitTarih, setKayitTarih] = useState('');
+  const [silOnay, setSilOnay] = useState(false);
 
   const set = (k, v) => setForm((p) => ({ ...p, [k]: v }));
 
@@ -56,6 +59,7 @@ export default function OgrenciDetayPage() {
       .get(id)
       .then((o) => {
         setGrupId(o.grupId ? String(o.grupId) : '');
+        setKayitTarih(o.kayitTarih || '');
         setForm({
           grupId: o.grupId ? String(o.grupId) : '',
           adSoyad: o.adSoyad || '',
@@ -92,6 +96,18 @@ export default function OgrenciDetayPage() {
       setHata(apiHata(err));
     } finally {
       setKaydediyor(false);
+    }
+  };
+
+  const sil = async () => {
+    setSilOnay(false);
+    setHata('');
+    try {
+      await ogrenciService.remove(id);
+      toast.basari('Öğrenci silindi.');
+      navigate('/ogrenciler', { replace: true });
+    } catch (err) {
+      setHata(apiHata(err));
     }
   };
 
@@ -197,6 +213,14 @@ export default function OgrenciDetayPage() {
             </div>
           </div>
 
+          {kayitTarih ? (
+            <div className="md:max-w-[calc(50%-20px)]">
+              <Field label="Kayıt tarihi">
+                <Input type="text" value={tarihSaat(kayitTarih)} readOnly disabled />
+              </Field>
+            </div>
+          ) : null}
+
           <div className="mt-1.5 flex gap-2">
             <Button type="submit" variant="primary" className="flex-1 md:flex-none" disabled={kaydediyor}>
               <Save size={16} strokeWidth={1.5} />
@@ -206,9 +230,26 @@ export default function OgrenciDetayPage() {
               <X size={16} strokeWidth={1.5} />
               <span>Vazgeç</span>
             </Button>
+            {isAdmin ? (
+              <Button variant="danger" className="ml-auto" onClick={() => setSilOnay(true)}>
+                <Trash2 size={16} strokeWidth={1.5} />
+                <span>Sil</span>
+              </Button>
+            ) : null}
           </div>
         </Card>
       </form>
+
+      <ConfirmDialog
+        open={silOnay}
+        tehlikeli
+        title="Öğrenci silinsin mi?"
+        description="Öğrencinin bilgileri, yoklamaları ve transferleri kalıcı olarak silinir. Ödemeleri ve envanter satışları gelir raporlarında 'silinmiş öğrenci' olarak kalır; envanter stoğu değişmez. Bu işlem geri alınamaz."
+        isim={form.adSoyad}
+        confirmLabel="Sil"
+        onConfirm={sil}
+        onCancel={() => setSilOnay(false)}
+      />
 
       {/* Kartlar personelin öğrenci işlem yetkisine göre görünür (admin hepsini görür) */}
       {yetkiVar('OGRENCI_TRANSFER') ? <KartBildirimi><OgrenciTransferKarti ogrenciId={id} grupId={grupId} /></KartBildirimi> : null}

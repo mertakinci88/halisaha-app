@@ -40,9 +40,14 @@ public class OgrenciOdeme {
     @Column(name = "isletme_id", nullable = false, updatable = false)
     private Long isletmeId;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "ogrenci_id", nullable = false)
+    /** Öğrenci silinirse boşalır; kayıt gelir raporlarında kalır, adı {@link #ogrenciAd}'da tutulur. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ogrenci_id")
     private Ogrenci ogrenci;
+
+    /** Silinen öğrencinin adı (öğrenci silinirken doldurulur). */
+    @Column(name = "ogrenci_ad", length = 255)
+    private String ogrenciAd;
 
     @Column(name = "yil", nullable = false)
     private int yil;
