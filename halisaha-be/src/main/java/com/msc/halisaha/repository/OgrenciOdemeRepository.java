@@ -12,9 +12,9 @@ import java.util.Optional;
 
 public interface OgrenciOdemeRepository extends JpaRepository<OgrenciOdeme, Long> {
 
-    /** Öğrenci silinmeden önce adını ödemelerine yazar (silinince öğrenci bağlantısı boşalır). */
-    @Modifying(flushAutomatically = true)
-    @Query("UPDATE OgrenciOdeme o SET o.ogrenciAd = :ad WHERE o.ogrenci.id = :ogrenciId")
+    /** Öğrenci silinirken adını ödemelerine yazar ve öğrenci bağlantısını boşaltır. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE OgrenciOdeme o SET o.ogrenciAd = :ad, o.ogrenci = NULL WHERE o.ogrenci.id = :ogrenciId")
     int ogrenciAdiniYaz(@Param("ogrenciId") Long ogrenciId, @Param("ad") String ad);
 
     @Query("SELECT o FROM OgrenciOdeme o LEFT JOIN FETCH o.hesap WHERE o.ogrenci.id = :ogrenciId AND o.yil = :yil ORDER BY o.ay, o.odemeTarihi, o.id")

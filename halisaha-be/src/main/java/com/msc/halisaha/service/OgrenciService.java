@@ -146,7 +146,7 @@ public class OgrenciService {
         // Stok adedi değişmez (teslim edilenler öğrenciyle gitti).
         ogrenciOdemeRepository.ogrenciAdiniYaz(id, ogrenci.getAdSoyad());
         envanterSatisRepository.ogrenciAdiniYaz(id, ogrenci.getAdSoyad());
-        ogrenciRepository.delete(ogrenci);
+        ogrenciRepository.delete(getEntity(id)); // güncellemeler oturumu temizlediği için yeniden okunur
     }
 
     private void applyRequest(Ogrenci ogrenci, OgrenciRequest request) {

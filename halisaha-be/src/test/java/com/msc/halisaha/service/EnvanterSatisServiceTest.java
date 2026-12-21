@@ -34,6 +34,7 @@ import static com.msc.halisaha.service.TestTur.YAZLIK_FORMA;
 import static com.msc.halisaha.service.EnvanterTestKurulum.set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -46,6 +47,8 @@ class EnvanterSatisServiceTest {
     @Autowired EnvanterService envanterService;
     @Autowired EnvanterTurService turService;
     @Autowired OgrenciService ogrenciService;
+    @Autowired com.msc.halisaha.repository.EnvanterSatisRepository satisRepository;
+    @jakarta.persistence.PersistenceContext jakarta.persistence.EntityManager em;
     @Autowired EnvanterRepository envanterRepository;
     @Autowired EnvanterStokHareketRepository hareketRepository;
     @Autowired IsletmeRepository isletmeRepository;
@@ -323,12 +326,18 @@ class EnvanterSatisServiceTest {
     }
 
     @Test
-    void envanterSatisiOlanOgrenciSilinemezSatisSilinincesilinebilir() {
+    void envanterSatisiOlanOgrenciSilinirSatisAdiylaKalirStokDegismez() {
         var satis = satisService.olustur(ogrenci, set("140", "164", List.of(TOZLUK), List.of(TOZLUK), null));
-        ApiException e = hata(() -> ogrenciService.delete(ogrenci));
-        assertEquals(409, e.getStatus().value());
-        satisService.sil(ogrenci, satis.id());
+        int stokOnce = stok(k.tozluk.id());
+
         ogrenciService.delete(ogrenci);
+        em.flush();
+        em.clear(); // veritabanındaki ON DELETE SET NULL sonucu okunsun
+
+        assertEquals(stokOnce, stok(k.tozluk.id()));
+        var kalan = satisRepository.findById(satis.id()).orElseThrow();
+        assertNull(kalan.getOgrenci());
+        assertEquals(k.ogrenciA.getAdSoyad(), kalan.getOgrenciAd());
     }
 
     @Test

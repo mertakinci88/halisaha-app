@@ -31,9 +31,9 @@ public interface EnvanterSatisRepository extends JpaRepository<EnvanterSatis, Lo
     @Query("UPDATE EnvanterSatis s SET s.set = NULL WHERE s.set.id = :setId")
     int setBaglantisiniKaldir(@Param("setId") Long setId);
 
-    /** Öğrenci silinmeden önce adını satışlarına yazar (silinince öğrenci bağlantısı boşalır). */
-    @Modifying(flushAutomatically = true)
-    @Query("UPDATE EnvanterSatis s SET s.ogrenciAd = :ad WHERE s.ogrenci.id = :ogrenciId")
+    /** Öğrenci silinirken adını satışlarına yazar ve öğrenci bağlantısını boşaltır. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE EnvanterSatis s SET s.ogrenciAd = :ad, s.ogrenci = NULL WHERE s.ogrenci.id = :ogrenciId")
     int ogrenciAdiniYaz(@Param("ogrenciId") Long ogrenciId, @Param("ad") String ad);
 
     boolean existsByOgrenciId(Long ogrenciId);
